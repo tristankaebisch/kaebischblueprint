@@ -22,6 +22,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@undecaf/barcode-detector-polyfill@0.9.20/dist/index.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
 
+  <!-- SUPABASE CLIENT -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
     :root {
       --bg-void: #0B0F19;
@@ -952,7 +955,7 @@
 
     <div class="header-top">
       <div>
-        <button type="button" class="ctrl-btn" id="live-sync-btn" style="padding:5px 9px;font-size:10px;color:var(--bp-bright);" onclick="refreshLiveSheetData()" title="Pull latest coach updates from Google Sheet">↻ SYNC</button>
+        <button type="button" class="ctrl-btn" id="live-sync-btn" style="padding:5px 9px;font-size:10px;color:var(--bp-bright);" onclick="refreshLiveSheetData()" title="Pull latest coach updates from Database">↻ SYNC</button>
       </div>
       <div class="brand-center-lockup" onclick="jumpToTab('overview')" title="Open Program Overview">
         <div class="brand-center-row">
@@ -1012,7 +1015,7 @@
             <span class="w-white">KAEBISCH</span><span class="w-blue">BLUEPRINT</span>
           </div>
           <div style="font-size:12px;color:var(--text-muted);margin-top:6px;max-width:440px;">
-            Welcome to your Athlete Command Portal. Everything you enter saves automatically to your coaching sheet.
+            Welcome to your Athlete Command Portal. Everything you enter saves automatically to your coaching database.
           </div>
         </div>
         <div class="hero-brand-bar" id="hero-phase-banner">
@@ -1025,7 +1028,7 @@
           <div class="meta-split-label">CLIENT NAME</div>
           <div class="meta-split-val">
             <strong id="ov-client-name">Athlete</strong>
-            <span>Personalized athlete profile & live sheet sync</span>
+            <span>Personalized athlete profile & live database sync</span>
           </div>
         </div>
         <div class="meta-split-card">
@@ -1054,7 +1057,7 @@
       <div class="phase-progress-card">
         <div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);font-size:11px;">
           <strong style="color:#FFFFFF;" id="ov-block-title">ACTIVE MESOCYCLE BLOCK · 16-WEEK BLUEPRINT</strong>
-          <span style="color:var(--bp-bright);">LIVE 2-WAY SHEET SYNC</span>
+          <span style="color:var(--bp-bright);">LIVE 2-WAY DB SYNC</span>
         </div>
         <div class="phase-progress-track">
           <div class="phase-progress-fill" style="width:100%;"></div>
@@ -1081,7 +1084,7 @@
         <div>
           <strong style="font-family:var(--font-display);font-size:13px;color:#fff;">TRAINING DAYS</strong>
           <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
-            Open <span class="flow-jump-pill" onclick="jumpToTab('training')">TRAINING</span> and select today's session from the dropdown. Perform 1–2 low-fatigue feeder sets, then log your exact load, reps, and RIR for each Working / Top Set and Back-Off Set (auto-saves to your sheet).
+            Open <span class="flow-jump-pill" onclick="jumpToTab('training')">TRAINING</span> and select today's session from the dropdown. Perform 1–2 low-fatigue feeder sets, then log your exact load, reps, and RIR for each Working / Top Set and Back-Off Set (auto-saves automatically).
           </div>
         </div>
       </div>
@@ -1256,7 +1259,7 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
-            <span class="mono-label">💧 DAILY WATER INTAKE (OZ) — SHEET SYNCED</span>
+            <span class="mono-label">💧 DAILY WATER INTAKE (OZ) — DB SYNCED</span>
             <div style="font-family:var(--font-mono);font-size:18px;font-weight:800;color:#fff;margin-top:2px;">
               <span id="water-oz-val">0</span> <span style="font-size:12px;color:var(--text-muted);" id="water-target-label">/ 128 oz Prescribed Target (120–200 oz)</span>
             </div>
@@ -1320,7 +1323,7 @@
       <div class="card">
         <div class="card-header">
           <span class="mono-label">7-DAY WEIGHT, STEPS, CARDIO & WATER LOG</span>
-          <span style="font-family:var(--font-mono);font-size:10px;color:var(--status-green);">2-WAY SHEET SYNC</span>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--status-green);">2-WAY DB SYNC</span>
         </div>
         <div id="daily-rows-container"></div>
       </div>
@@ -1685,7 +1688,7 @@
     <div style="font-size:32px;margin-bottom:8px;">✅</div>
     <div class="mono-label" style="font-size:14px;">CHECK-IN SAVED TO BLUEPRINT</div>
     <p style="font-size:13px;color:var(--text-muted);margin:10px 0 16px;">
-      Your weekly check-in answers are logged in your sheet. Now tap below to attach your <strong>4–6 training videos</strong> and <strong>fasted check-in pictures (front, back, side, opposite side)</strong> on WhatsApp.
+      Your weekly check-in answers are logged in your database. Now tap below to attach your <strong>4–6 training videos</strong> and <strong>fasted check-in pictures (front, back, side, opposite side)</strong> on WhatsApp.
     </p>
     <a id="wa-handoff-link" href="https://wa.me/16085015750" target="_blank" class="btn-whatsapp">
       SEND PHOTOS & 4–6 VIDEOS ON WHATSAPP →
@@ -1695,7 +1698,9 @@
 </div>
 
 <script>
-  const APPS_SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbyq5K00uyNCJWOnGHA2HRVS81-CmCxf8F3v_N8w_RNEuFbJHhCr8TMhF-7vV-fXnPYp/exec";
+  const SUPABASE_URL = "https://ttbcqftjreyauodvrtsg.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_yzaiDZZdppLF2De2lKw1sQ_sykbHzLI";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
   function escapeHtml(str) {
     return String(str === undefined || str === null ? "" : str)
@@ -1762,7 +1767,7 @@
       localStorage.removeItem("kb_offline_queue");
       q.forEach(function(item) {
         callBlueprintBackend(item.action, item.payload, function() {
-          triggerSaveToast("✓ Offline Logs Synced to Sheet!");
+          triggerSaveToast("✓ Offline Logs Synced to DB!");
         });
       });
     } catch (e) {}
@@ -1774,62 +1779,111 @@
   let isCoachAdminMode = false;
 
   /**
-   * DUAL-PROTOCOL (POST + GET FALLBACK) BACKEND BRIDGE
+   * SUPABASE BACKEND BRIDGE (Drop-in replacement for Google Apps Script)
    */
-  function callBlueprintBackend(action, payload, onSuccess, onFailure, attempt) {
-    var tryNum = attempt || 1;
-    if (payload && typeof payload === "object" && !payload.authPin) {
-      payload.authPin = sessionPinToken || activeAthlete.pin || "";
+  async function callBlueprintBackend(action, payload, onSuccess, onFailure) {
+    var p = payload || {};
+    var authPin = p.authPin || sessionPinToken || activeAthlete.pin || "";
+
+    try {
+      var res;
+
+      if (action === "authenticateClient") {
+        var r = await sb.rpc("kb_authenticate", {
+          p_pin: String(p.pin || ""),
+          p_last_name: String(p.lastName || "")
+        });
+        if (r.error) throw r.error;
+        res = r.data;
+      } else if (action === "saveTrainingSetToSheet") {
+        var r = await sb.rpc("kb_save_training_set", {
+          p_auth_pin: authPin,
+          p_client_name: p.clientName,
+          p_day_name: p.dayName || "",
+          p_exercise_name: p.exerciseName || "",
+          p_working_sets: p.workingSets || [],
+          p_top_load: String(p.topLoad || ""),
+          p_top_reps: String(p.topReps || ""),
+          p_top_rir: String(p.topRir || ""),
+          p_back_load: String(p.backLoad || ""),
+          p_back_reps: String(p.backReps || ""),
+          p_back_rir: String(p.backRir || "")
+        });
+        if (r.error) throw r.error;
+        res = r.data;
+      } else if (action === "saveDailyTrackerToSheet") {
+        var r = await sb.rpc("kb_save_daily_tracker", {
+          p_auth_pin: authPin,
+          p_client_name: p.clientName,
+          p_row_idx: Number(p.rowIdx) || 26,
+          p_weight: String(p.weight || ""),
+          p_steps: String(p.steps || ""),
+          p_cardio: String(p.cardio || ""),
+          p_water: String(p.water || "")
+        });
+        if (r.error) throw r.error;
+        res = r.data;
+      } else if (action === "saveWaterToSheet") {
+        var r = await sb.rpc("kb_save_water", {
+          p_auth_pin: authPin,
+          p_client_name: p.clientName,
+          p_row_idx: Number(p.rowIdx) || 26,
+          p_water: Number(p.water) || 0
+        });
+        if (r.error) throw r.error;
+        res = r.data;
+      } else if (action === "saveMealItemToSheet") {
+        var r = await sb.rpc("kb_save_meal_item", {
+          p_auth_pin: authPin,
+          p_client_name: p.clientName,
+          p_row_idx: Number(p.rowIdx) || 0,
+          p_food: String(p.food || ""),
+          p_grams: Number(p.grams) || 0,
+          p_unit: String(p.unit || "g"),
+          p_p: Number(p.p) || 0,
+          p_c: Number(p.c) || 0,
+          p_f: Number(p.f) || 0,
+          p_cal: Number(p.cal) || 0
+        });
+        if (r.error) throw r.error;
+        res = r.data;
+      } else if (action === "submitWeeklyCheckIn") {
+        var r = await sb.rpc("kb_submit_checkin", {
+          p_auth_pin: authPin,
+          p_payload: p
+        });
+        if (r.error) throw r.error;
+        res = r.data;
+      } else if (action === "searchBrandedFoodServerSide") {
+        var q = encodeURIComponent(p.searchTerm || "");
+        var resp = await fetch("https://world.openfoodfacts.org/cgi/search.pl?search_terms=" + q + "&search_simple=1&action=process&json=1&page_size=8");
+        var data = await resp.json();
+        var items = (data.products || []).filter(function(x) { return x.product_name || x.generic_name; }).map(function(prod) {
+          var nut = prod.nutriments || {};
+          var pVal = Number(nut.proteins_100g || nut.proteins_serving || 0);
+          var cVal = Number(nut.carbohydrates_100g || nut.carbohydrates_serving || 0);
+          var fVal = Number(nut.fat_100g || nut.fat_serving || 0);
+          var calVal = Number(nut["energy-kcal_100g"] || nut["energy-kcal_serving"] || Math.round((pVal * 4) + (cVal * 4) + (fVal * 9)));
+          return {
+            name: (prod.brands ? prod.brands.split(",")[0].trim() + " " : "") + (prod.product_name || prod.generic_name).trim(),
+            serving: "100g",
+            cal: Math.round(calVal),
+            p: Math.round(pVal * 10) / 10,
+            c: Math.round(cVal * 10) / 10,
+            f: Math.round(fVal * 10) / 10
+          };
+        });
+        res = { success: items.length > 0, items: items };
+      } else {
+        res = { success: false };
+      }
+
+      if (onSuccess) onSuccess(res);
+    } catch (err) {
+      console.error("Supabase bridge error:", err);
+      enqueueOfflineAction(action, p);
+      if (onFailure) onFailure(err);
     }
-
-    if (typeof google !== "undefined" && google.script && google.script.run && typeof google.script.run[action] === "function") {
-      var runner = google.script.run;
-      if (onSuccess) runner = runner.withSuccessHandler(onSuccess);
-      if (onFailure) runner = runner.withFailureHandler(onFailure);
-      if (action === "authenticateClient") runner.authenticateClient(payload.pin, payload.lastName);
-      else if (action === "lookupBarcodeServerSide") runner.lookupBarcodeServerSide(payload.barcode);
-      else if (action === "searchBrandedFoodServerSide") runner.searchBrandedFoodServerSide(payload.searchTerm);
-      else if (action === "processBarcodeImageServerSide") runner.processBarcodeImageServerSide(payload.base64DataUrl);
-      else runner[action](payload);
-      return;
-    }
-
-    var useGetFallback = (tryNum >= 2 && action !== "processBarcodeImageServerSide");
-    var fetchUrl = useGetFallback
-      ? (APPS_SCRIPT_API_URL + "?action=" + encodeURIComponent(action) + "&payload=" + encodeURIComponent(JSON.stringify(payload)))
-      : APPS_SCRIPT_API_URL;
-    var fetchOpts = useGetFallback
-      ? { method: "GET", mode: "cors", redirect: "follow" }
-      : {
-          method: "POST",
-          mode: "cors",
-          redirect: "follow",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: action, payload: payload })
-        };
-
-    fetch(fetchUrl, fetchOpts)
-      .then(function(r) { return r.text(); })
-      .then(function(text) {
-        var data = JSON.parse(text);
-        if (data && data.busy && tryNum < 3) {
-          setTimeout(function() {
-            callBlueprintBackend(action, payload, onSuccess, onFailure, tryNum + 1);
-          }, 800 * tryNum);
-          return;
-        }
-        if (onSuccess) onSuccess(data);
-      })
-      .catch(function(err) {
-        if (tryNum < 2) {
-          setTimeout(function() {
-            callBlueprintBackend(action, payload, onSuccess, onFailure, tryNum + 1);
-          }, 350);
-        } else {
-          enqueueOfflineAction(action, payload);
-          if (onFailure) onFailure(err);
-        }
-      });
   }
 
   const DEFAULT_FOOD_DB = { protein: [], carb: [], fat: [] };
@@ -1887,8 +1941,6 @@
       }
     } catch (e) {}
     updateSundayCountdownBadge();
-
-    fetch(APPS_SCRIPT_API_URL + "?action=ping", { method: "GET", mode: "no-cors" }).catch(function() {});
   }
   window.addEventListener("DOMContentLoaded", initDeviceBindingUI);
 
@@ -2628,7 +2680,7 @@
           if (badgeHtml.indexOf("prog-badge") !== -1) {
             statusBadge.innerHTML = badgeHtml + ' <span style="color:var(--status-green);margin-left:4px;">✓</span>';
           } else {
-            statusBadge.textContent = "✓ Saved to Sheet";
+            statusBadge.textContent = "✓ Saved to DB";
             statusBadge.classList.add("saved");
           }
         }
@@ -2931,7 +2983,7 @@
         rowIdx: (todayIdx > -1 && rows[todayIdx]) ? rows[todayIdx].rowIdx : 0,
         water: dailyWaterOz
       }, function() {
-        triggerSaveToast("💧 " + dailyWaterOz + " oz Synced to Sheet ✓");
+        triggerSaveToast("💧 " + dailyWaterOz + " oz Synced to DB ✓");
       });
     }, 650);
   }
