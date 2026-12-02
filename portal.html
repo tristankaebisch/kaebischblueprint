@@ -3863,6 +3863,83 @@
       errEl.textContent = "Network error — try again.";
     });
   }
+function openCoachClientModal(mode) {
+    document.getElementById("cc-mode").value = mode;
+    document.getElementById("cc-error").textContent = "";
+
+    if (mode === "edit") {
+      document.getElementById("cc-modal-title").textContent = "✏️ EDIT ATHLETE: " + activeAthlete.name.toUpperCase();
+      document.getElementById("cc-orig-name").value = activeAthlete.name;
+      document.getElementById("cc-name").value = activeAthlete.name;
+      document.getElementById("cc-pin").value = activeAthlete.pin || "";
+      document.getElementById("cc-phase").value = activeAthlete.phase || "Lean Hypertrophy";
+      document.getElementById("cc-steps").value = activeAthlete.targetSteps || 10000;
+      document.getElementById("cc-p").value = activeAthlete.targetProtein || 220;
+      document.getElementById("cc-c").value = activeAthlete.targetCarbs || 320;
+      document.getElementById("cc-f").value = activeAthlete.targetFats || 60;
+      document.getElementById("cc-water").value = activeAthlete.waterTarget || "120 - 200 oz";
+      document.getElementById("cc-directive").value = activeAthlete.coachDirective || "";
+    } else {
+      document.getElementById("cc-modal-title").textContent = "👑 ADD NEW ATHLETE";
+      document.getElementById("cc-orig-name").value = "";
+      document.getElementById("cc-name").value = "";
+      document.getElementById("cc-pin").value = String(Math.floor(1000 + Math.random() * 9000));
+      document.getElementById("cc-phase").value = "Lean Hypertrophy";
+      document.getElementById("cc-steps").value = 10000;
+      document.getElementById("cc-p").value = 200;
+      document.getElementById("cc-c").value = 280;
+      document.getElementById("cc-f").value = 60;
+      document.getElementById("cc-water").value = "120 - 200 oz";
+      document.getElementById("cc-directive").value = "Execute every working set to true 0–1 RIR with strict tempo, hit 10,000 steps daily, and keep hydration at 128–200 oz.";
+    }
+    document.getElementById("coach-client-modal").classList.add("open");
+  }
+
+  function saveCoachClientModal() {
+    var mode = document.getElementById("cc-mode").value;
+    var name = document.getElementById("cc-name").value.trim();
+    var pin = document.getElementById("cc-pin").value.trim();
+    var errEl = document.getElementById("cc-error");
+    var btn = document.getElementById("cc-save-btn");
+
+    if (!name || pin.length !== 4) {
+      errEl.textContent = "Enter a full name and a 4-digit PIN.";
+      return;
+    }
+
+    errEl.textContent = "";
+    btn.textContent = "SAVING...";
+    btn.disabled = true;
+
+    callBlueprintBackend("upsertClient", {
+      authPin: sessionPinToken,
+      mode: mode,
+      originalName: document.getElementById("cc-orig-name").value,
+      name: name,
+      pin: pin,
+      phase: document.getElementById("cc-phase").value.trim(),
+      targetSteps: document.getElementById("cc-steps").value,
+      targetProtein: document.getElementById("cc-p").value,
+      targetCarbs: document.getElementById("cc-c").value,
+      targetFats: document.getElementById("cc-f").value,
+      waterTarget: document.getElementById("cc-water").value.trim(),
+      coachDirective: document.getElementById("cc-directive").value.trim()
+    }, function(res) {
+      btn.textContent = "SAVE ATHLETE";
+      btn.disabled = false;
+      if (res && res.success) {
+        document.getElementById("coach-client-modal").classList.remove("open");
+        triggerSaveToast(mode === "create" ? "✓ Athlete Created!" : "✓ Athlete Updated!");
+        refreshLiveSheetData();
+      } else {
+        errEl.textContent = (res && res.message) ? res.message : "Could not save athlete.";
+      }
+    }, function() {
+      btn.textContent = "SAVE ATHLETE";
+      btn.disabled = false;
+      errEl.textContent = "Network error — try again.";
+    });
+  }
 </script>
 </body>
 </html>
