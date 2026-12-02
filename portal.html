@@ -942,7 +942,7 @@
     <!-- COACH ADMIN MASTER SWITCHER BAR -->
     <div id="coach-admin-bar" style="display:none;background:linear-gradient(90deg,#1E1B4B,#312E81);border-bottom:1px solid var(--status-yellow);padding:8px 14px;">
       <div style="max-width:740px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <div style="display:flex;align-items:center;gap:8px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span style="font-family:var(--font-mono);font-size:10px;font-weight:800;background:var(--status-yellow);color:#041B0D;padding:2px 7px;border-radius:4px;">👑 COACH ADMIN</span>
           <button type="button" class="ctrl-btn" style="padding:4px 8px;font-size:10px;border-color:var(--status-yellow);color:var(--status-yellow);" onclick="toggleAdminRosterGrid()">👥 ALL CLIENTS GRID</button>
           <button type="button" class="ctrl-btn" style="padding:4px 8px;font-size:10px;border-color:var(--status-green);color:var(--status-green);" onclick="openCoachClientModal('create')">+ ADD CLIENT</button>
@@ -1699,6 +1699,60 @@
   </div>
 </div>
 
+<!-- COACH ADD / EDIT CLIENT MODAL -->
+<div class="modal-backdrop" id="coach-client-modal">
+  <div class="cad-box" style="max-height:90vh;overflow-y:auto;">
+    <div class="mono-label" id="cc-modal-title" style="font-size:13px;color:var(--status-yellow);margin-bottom:10px;">👑 ADD NEW ATHLETE</div>
+    <input type="hidden" id="cc-mode" value="create">
+    <input type="hidden" id="cc-orig-name" value="">
+
+    <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:8px;margin-bottom:8px;">
+      <div>
+        <label class="q-title" style="font-size:11px;">Full Name:</label>
+        <input type="text" id="cc-name" placeholder="e.g. Jordan Smith">
+      </div>
+      <div>
+        <label class="q-title" style="font-size:11px;">4-Digit PIN:</label>
+        <input type="text" id="cc-pin" maxlength="4" inputmode="numeric" placeholder="4321">
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-bottom:8px;">
+      <div>
+        <label class="q-title" style="font-size:11px;">Active Phase:</label>
+        <input type="text" id="cc-phase" placeholder="Lean Hypertrophy">
+      </div>
+      <div>
+        <label class="q-title" style="font-size:11px;">Daily Steps:</label>
+        <input type="number" id="cc-steps" value="10000">
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
+      <div><label class="q-title" style="font-size:10px;">Protein (g)</label><input type="number" id="cc-p" value="200"></div>
+      <div><label class="q-title" style="font-size:10px;">Carbs (g)</label><input type="number" id="cc-c" value="280"></div>
+      <div><label class="q-title" style="font-size:10px;">Fats (g)</label><input type="number" id="cc-f" value="60"></div>
+    </div>
+
+    <div style="margin-bottom:8px;">
+      <label class="q-title" style="font-size:11px;">Water Target:</label>
+      <input type="text" id="cc-water" value="120 - 200 oz">
+    </div>
+
+    <div style="margin-bottom:10px;">
+      <label class="q-title" style="font-size:11px;">Coach's Weekly Directive:</label>
+      <textarea id="cc-directive" rows="3" placeholder="Weekly focus banner..."></textarea>
+    </div>
+
+    <div id="cc-error" style="color:var(--status-red);font-family:var(--font-mono);font-size:11px;min-height:16px;margin-bottom:8px;"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button type="button" class="ctrl-btn" onclick="document.getElementById('coach-client-modal').classList.remove('open')">CANCEL</button>
+      <button type="button" class="btn-primary" id="cc-save-btn" style="padding:9px;" onclick="saveCoachClientModal()">SAVE ATHLETE</button>
+    </div>
+  </div>
+</div>
+
 <script>
   const SUPABASE_URL = "https://ttbcqftjreyauodvrtsg.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_yzaiDZZdppLF2De2lKw1sQ_sykbHzLI";
@@ -1853,6 +1907,23 @@
         var r = await sb.rpc("kb_submit_checkin", {
           p_auth_pin: authPin,
           p_payload: p
+        });
+        if (r.error) throw r.error;
+        res = r.data;
+      } else if (action === "upsertClient") {
+        var r = await sb.rpc("kb_upsert_client", {
+          p_auth_pin: authPin,
+          p_mode: p.mode,
+          p_original_name: p.originalName || "",
+          p_name: p.name,
+          p_pin: p.pin,
+          p_phase: p.phase,
+          p_target_steps: Number(p.targetSteps) || 10000,
+          p_target_protein: Number(p.targetProtein) || 200,
+          p_target_carbs: Number(p.targetCarbs) || 250,
+          p_target_fats: Number(p.targetFats) || 60,
+          p_water_target: p.waterTarget || "120 - 200 oz",
+          p_coach_directive: p.coachDirective || ""
         });
         if (r.error) throw r.error;
         res = r.data;
@@ -3713,6 +3784,84 @@
     var pill = document.getElementById("supp-compliance-pill");
     if (pill) pill.textContent = checked + " / " + cbs.length + " TAKEN TODAY";
     if (!silent) triggerSaveToast("Supplement Checked ✓");
+  }
+
+  function openCoachClientModal(mode) {
+    document.getElementById("cc-mode").value = mode;
+    document.getElementById("cc-error").textContent = "";
+
+    if (mode === "edit") {
+      document.getElementById("cc-modal-title").textContent = "✏️ EDIT ATHLETE: " + activeAthlete.name.toUpperCase();
+      document.getElementById("cc-orig-name").value = activeAthlete.name;
+      document.getElementById("cc-name").value = activeAthlete.name;
+      document.getElementById("cc-pin").value = activeAthlete.pin || "";
+      document.getElementById("cc-phase").value = activeAthlete.phase || "Lean Hypertrophy";
+      document.getElementById("cc-steps").value = activeAthlete.targetSteps || 10000;
+      document.getElementById("cc-p").value = activeAthlete.targetProtein || 220;
+      document.getElementById("cc-c").value = activeAthlete.targetCarbs || 320;
+      document.getElementById("cc-f").value = activeAthlete.targetFats || 60;
+      document.getElementById("cc-water").value = activeAthlete.waterTarget || "120 - 200 oz";
+      document.getElementById("cc-directive").value = activeAthlete.coachDirective || "";
+    } else {
+      document.getElementById("cc-modal-title").textContent = "👑 ADD NEW ATHLETE";
+      document.getElementById("cc-orig-name").value = "";
+      document.getElementById("cc-name").value = "";
+      document.getElementById("cc-pin").value = String(Math.floor(1000 + Math.random() * 9000));
+      document.getElementById("cc-phase").value = "Lean Hypertrophy";
+      document.getElementById("cc-steps").value = 10000;
+      document.getElementById("cc-p").value = 200;
+      document.getElementById("cc-c").value = 280;
+      document.getElementById("cc-f").value = 60;
+      document.getElementById("cc-water").value = "120 - 200 oz";
+      document.getElementById("cc-directive").value = "Execute every working set to true 0–1 RIR with strict tempo, hit 10,000 steps daily, and keep hydration at 128–200 oz.";
+    }
+    document.getElementById("coach-client-modal").classList.add("open");
+  }
+
+  function saveCoachClientModal() {
+    var mode = document.getElementById("cc-mode").value;
+    var name = document.getElementById("cc-name").value.trim();
+    var pin = document.getElementById("cc-pin").value.trim();
+    var errEl = document.getElementById("cc-error");
+    var btn = document.getElementById("cc-save-btn");
+
+    if (!name || pin.length !== 4) {
+      errEl.textContent = "Enter a full name and a 4-digit PIN.";
+      return;
+    }
+
+    errEl.textContent = "";
+    btn.textContent = "SAVING...";
+    btn.disabled = true;
+
+    callBlueprintBackend("upsertClient", {
+      authPin: sessionPinToken,
+      mode: mode,
+      originalName: document.getElementById("cc-orig-name").value,
+      name: name,
+      pin: pin,
+      phase: document.getElementById("cc-phase").value.trim(),
+      targetSteps: document.getElementById("cc-steps").value,
+      targetProtein: document.getElementById("cc-p").value,
+      targetCarbs: document.getElementById("cc-c").value,
+      targetFats: document.getElementById("cc-f").value,
+      waterTarget: document.getElementById("cc-water").value.trim(),
+      coachDirective: document.getElementById("cc-directive").value.trim()
+    }, function(res) {
+      btn.textContent = "SAVE ATHLETE";
+      btn.disabled = false;
+      if (res && res.success) {
+        document.getElementById("coach-client-modal").classList.remove("open");
+        triggerSaveToast(mode === "create" ? "✓ Athlete Created!" : "✓ Athlete Updated!");
+        refreshLiveSheetData();
+      } else {
+        errEl.textContent = (res && res.message) ? res.message : "Could not save athlete.";
+      }
+    }, function() {
+      btn.textContent = "SAVE ATHLETE";
+      btn.disabled = false;
+      errEl.textContent = "Network error — try again.";
+    });
   }
 </script>
 </body>
