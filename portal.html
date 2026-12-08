@@ -4087,17 +4087,27 @@
       box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;padding:12px 0;">No meals yet. Click + ADD MEAL above.</div>';
       return;
     }
+    var db = activeAthlete.foodDb || { protein: [], carb: [], fat: [] };
     box.innerHTML = coachEditMeals.map(function(m, mIdx) {
       var itemRows = (m.items || []).map(function(it, iIdx) {
+        var catKey = it.cat || "protein";
+        var foodList = db[catKey] || [];
+        var hasMatch = foodList.some(function(f) { return f.name === it.food; });
+        var optionsHtml = '<option value="">-- Select ' + catKey.toUpperCase() + ' --</option>' +
+          (!hasMatch && it.food ? '<option value="' + escapeHtml(it.food) + '" selected>' + escapeHtml(it.food) + '</option>' : '') +
+          foodList.map(function(f) {
+            return '<option value="' + escapeHtml(f.name) + '" ' + (f.name === it.food ? "selected" : "") + '>' + escapeHtml(f.name) + ' (' + escapeHtml(f.serving) + ')</option>';
+          }).join("");
+
         return (
           '<div style="display:grid;grid-template-columns:85px 1.6fr 75px 30px;gap:5px;margin-top:6px;align-items:center;">' +
-            '<select onchange="coachEditMeals[' + mIdx + '].items[' + iIdx + '].cat=this.value" style="padding:6px;font-size:11px;">' +
-              '<option value="protein" ' + (it.cat === "protein" ? "selected" : "") + '>Protein</option>' +
-              '<option value="carb" ' + (it.cat === "carb" ? "selected" : "") + '>Carb</option>' +
-              '<option value="fat" ' + (it.cat === "fat" ? "selected" : "") + '>Fat</option>' +
+            '<select onchange="coachEditMeals[' + mIdx + '].items[' + iIdx + '].cat=this.value;coachEditMeals[' + mIdx + '].items[' + iIdx + '].food=\'\';renderCoachMealsEditor();" style="padding:6px;font-size:11px;">' +
+              '<option value="protein" ' + (catKey === "protein" ? "selected" : "") + '>Protein</option>' +
+              '<option value="carb" ' + (catKey === "carb" ? "selected" : "") + '>Carb</option>' +
+              '<option value="fat" ' + (catKey === "fat" ? "selected" : "") + '>Fat</option>' +
             '</select>' +
-            '<input type="text" value="' + escapeHtml(it.food || "") + '" placeholder="Food Name" oninput="coachEditMeals[' + mIdx + '].items[' + iIdx + '].food=this.value" style="padding:6px;font-size:12px;">' +
-            '<input type="number" value="' + escapeHtml(it.grams || 0) + '" placeholder="Grams" oninput="coachEditMeals[' + mIdx + '].items[' + iIdx + '].grams=Number(this.value)||0" style="padding:6px;font-size:12px;text-align:right;">' +
+            '<select onchange="selectCoachMealFood(' + mIdx + ',' + iIdx + ',this.value)" style="padding:6px;font-size:12px;">' + optionsHtml + '</select>' +
+            '<input type="number" value="' + escapeHtml(it.grams || 0) + '" placeholder="Qty" oninput="coachEditMeals[' + mIdx + '].items[' + iIdx + '].grams=Number(this.value)||0" style="padding:6px;font-size:12px;text-align:right;">' +
             '<button type="button" class="ctrl-btn" style="padding:5px;color:var(--status-red);" onclick="coachEditMeals[' + mIdx + '].items.splice(' + iIdx + ',1);renderCoachMealsEditor();">✕</button>' +
           '</div>'
         );
@@ -4114,6 +4124,18 @@
         '</div>'
       );
     }).join("");
+  }
+
+  function selectCoachMealFood(mIdx, iIdx, foodName) {
+    var it = coachEditMeals[mIdx].items[iIdx];
+    it.food = foodName;
+    var list = (activeAthlete.foodDb && activeAthlete.foodDb[it.cat || "protein"]) || [];
+    var fObj = list.find(function(f) { return f.name === foodName; });
+    if (fObj) {
+      it.grams = parseFloat(fObj.serving) || 100;
+      it.unit = String(fObj.serving || "g").replace(/[0-9.\s]+/g, "") || "g";
+      renderCoachMealsEditor();
+    }
   }
 
   function addCoachMealBlock() {
