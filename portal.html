@@ -2906,7 +2906,8 @@
               '</select>' +
               '<input type="number" step="1" style="text-align:right;" value="' + (item.grams || 0) + '" onchange="updateMealGrams(' + mIdx + ', ' + iIdx + ', this.value)">' +
               '<div style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);text-align:center;">' + escapeHtml((foodObj && foodObj.serving) ? (String(foodObj.serving).replace(/[0-9.\s]+/g, "") || "g") : (item.unit || "g")) + '</div>' +
-            '<div class="item-macro-strip">' +
+          '</div>' +  
+          '<div class="item-macro-strip">' +
               '<span style="color:var(--status-yellow);font-weight:700;">' + ical + ' kcal</span>' +
               '<span>Protein: <strong style="color:#fff;">' + ip + 'g</strong></span>' +
               '<span>Carbs: <strong style="color:#fff;">' + ic + 'g</strong></span>' +
