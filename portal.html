@@ -834,6 +834,14 @@
       display: none; align-items: center; justify-content: center; padding: 20px;
     }
     .modal-backdrop.open { display: flex; }
+
+    .chart-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-cad);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
   </style>
 </head>
 <body>
@@ -944,12 +952,14 @@
       <div style="max-width:740px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span style="font-family:var(--font-mono);font-size:10px;font-weight:800;background:var(--status-yellow);color:#041B0D;padding:2px 7px;border-radius:4px;">👑 COACH ADMIN</span>
-          <button type="button" class="ctrl-btn" style="padding:4px 8px;font-size:10px;border-color:var(--status-yellow);color:var(--status-yellow);" onclick="toggleAdminRosterGrid()">👥 ALL CLIENTS GRID</button>
+          <button type="button" class="ctrl-btn" style="padding:4px 8px;font-size:10px;border-color:var(--status-yellow);color:var(--status-yellow);" onclick="toggleAdminRosterGrid()">👥 ROSTER</button>
           <button type="button" class="ctrl-btn" style="padding:4px 8px;font-size:10px;border-color:var(--status-green);color:var(--status-green);" onclick="openCoachClientModal('create')">+ ADD CLIENT</button>
           <button type="button" class="ctrl-btn" style="padding:4px 8px;font-size:10px;border-color:var(--bp-bright);color:#fff;" onclick="openCoachClientModal('edit')">✏️ EDIT</button>
           <button type="button" class="ctrl-btn" style="padding:4px 8px;font-size:10px;border-color:#38BDF8;color:#38BDF8;" onclick="openCoachTrainingEditor()">🏋️ EDIT SPLIT</button>
           <button type="button" class="ctrl-btn" style="padding:4px 8px;font-size:10px;border-color:#A78BFA;color:#A78BFA;" onclick="openCoachMealsEditor()">🍽️ EDIT MEALS</button>
+          <button type="button" class="ctrl-btn" style="padding:4px 8px;font-size:10px;border-color:#34D399;color:#34D399;" onclick="openCoachSuppsEditor()">💊 EDIT SUPPS</button>
           <button type="button" class="ctrl-btn" style="padding:4px 8px;font-size:10px;border-color:var(--status-yellow);color:#fff;" onclick="openClientHubModal()">📂 CLIENT HUB</button>
+          <button type="button" class="ctrl-btn" style="padding:4px 8px;font-size:10px;border-color:#F87171;color:#FCA5A5;" onclick="resetClientWeeklyTracker()">🧹 RESET WEEK</button>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex:1;max-width:290px;">
           <span style="font-family:var(--font-mono);font-size:10px;color:#E2E8F0;white-space:nowrap;">VIEWING:</span>
@@ -1280,7 +1290,6 @@
           <div class="water-bar-fill" id="water-bar-fill"></div>
         </div>
 
-        <!-- TYPE ANY WATER AMOUNT OR SELECT FROM DROPDOWN OPTIONS -->
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
           <div>
             <label class="q-title" style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Type Custom Water (oz) or Pick Option:</label>
@@ -1786,14 +1795,30 @@
   </div>
 </div>
 
-<!-- PER-CLIENT HUB MODAL (WEEKLY CHECK-INS + LIFT & PR LOG) -->
+<!-- COACH SUPPLEMENT EDITOR MODAL -->
+<div class="modal-backdrop" id="coach-supps-modal">
+  <div class="cad-box" style="max-width:660px;max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span class="mono-label" id="cs-title" style="font-size:13px;color:#34D399;">💊 EDIT SUPPLEMENT STACK</span>
+      <button type="button" class="ctrl-btn" style="padding:4px 8px;font-size:10px;border-color:var(--status-green);color:var(--status-green);" onclick="addCoachSuppSection()">+ ADD SECTION</button>
+    </div>
+    <div id="cs-sections-list"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+      <button type="button" class="ctrl-btn" onclick="document.getElementById('coach-supps-modal').classList.remove('open')">CANCEL</button>
+      <button type="button" class="btn-primary" id="cs-save-btn" onclick="saveCoachSuppsEditor()">SAVE SUPPLEMENTS</button>
+    </div>
+  </div>
+</div>
+
+<!-- PER-CLIENT HUB MODAL (WEEKLY CHECK-INS + LIFT & PR LOG + PROGRESS CHARTS) -->
 <div class="modal-backdrop" id="client-hub-modal">
   <div class="cad-box" style="max-width:680px;max-height:90vh;overflow-y:auto;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
       <span class="mono-label" id="ch-title" style="font-size:13px;color:var(--status-yellow);">📂 CLIENT HUB</span>
-      <div style="display:flex;gap:6px;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button type="button" class="ctrl-btn active" id="ch-tab-ci" onclick="switchClientHubTab('checkins')">📋 CHECK-INS</button>
         <button type="button" class="ctrl-btn" id="ch-tab-logs" onclick="switchClientHubTab('logs')">🏋️ LIFT &amp; PR LOG</button>
+        <button type="button" class="ctrl-btn" id="ch-tab-charts" onclick="switchClientHubTab('charts')">📈 CHARTS</button>
       </div>
     </div>
     <div id="ch-body" style="font-size:12px;color:var(--text-muted);">Loading client history...</div>
@@ -1883,7 +1908,7 @@
   let isCoachAdminMode = false;
 
   /**
-   * SUPABASE BACKEND BRIDGE (Drop-in replacement for Google Apps Script)
+   * SUPABASE BACKEND BRIDGE
    */
   async function callBlueprintBackend(action, payload, onSuccess, onFailure) {
     var p = payload || {};
@@ -1989,6 +2014,20 @@
         var r = await sb.rpc("kb_get_client_history", {
           p_auth_pin: authPin,
           p_client_name: p.clientName
+        });
+        if (r.error) throw r.error;
+        res = r.data;
+      } else if (action === "resetWeeklyTracker") {
+        var r = await sb.rpc("kb_reset_weekly_tracker", {
+          p_auth_pin: authPin,
+          p_client_name: p.clientName
+        });
+        if (r.error) throw r.error;
+        res = r.data;
+      } else if (action === "deleteCheckIn") {
+        var r = await sb.rpc("kb_delete_checkin", {
+          p_auth_pin: authPin,
+          p_checkin_id: String(p.checkinId || "")
         });
         if (r.error) throw r.error;
         res = r.data;
@@ -2110,7 +2149,10 @@
       if (btn) btn.textContent = "↻ SYNC";
       if (res && res.success && res.isAdmin && res.roster) {
         try { localStorage.setItem("kb_admin_cache_" + pinToUse, JSON.stringify(res.roster)); } catch (e) {}
+        var curName = activeAthlete.name;
         activateCoachAdminPortal(res.roster);
+        var matchIdx = res.roster.findIndex(function(x) { return x.name === curName; });
+        if (matchIdx > 0) switchAdminActiveClient(matchIdx);
         triggerSaveToast("👑 Live Roster Synced!");
       } else if (res && res.success && res.client) {
         try { localStorage.setItem("kb_auth_cache_" + pinToUse, JSON.stringify(res.client)); } catch (e) {}
@@ -2246,16 +2288,12 @@
     processPin(document.getElementById("pin-field").value.trim());
   }
 
-  /**
-   * ZERO-EXPOSURE SERVER-VERIFIED PIN AUTHENTICATION + 0.0s INSTANT CACHE UNLOCK
-   */
   function processPin(entered) {
     if (!entered) return;
     sessionPinToken = entered;
     var nameWrapVisible = document.getElementById("lastname-wrap").style.display !== "none";
     var enteredLastName = nameWrapVisible ? (document.getElementById("lastname-field").value || "").trim() : "";
 
-    // 1. Check local Coach Admin cache for 0.0s instant unlock
     try {
       var cachedAdmin = localStorage.getItem("kb_admin_cache_" + entered);
       if (cachedAdmin) {
@@ -2276,7 +2314,6 @@
       }
     } catch (e) {}
 
-    // 2. Check local Athlete cache for 0.0s instant unlock
     var cachedClient = null;
     try {
       var rawCache = localStorage.getItem("kb_auth_cache_" + entered);
@@ -2307,7 +2344,6 @@
       return;
     }
 
-    // 3. First-time login on a new device (Server Verification)
     document.getElementById("pin-error").style.color = "var(--bp-bright)";
     document.getElementById("pin-error").textContent = "UNLOCKING...";
     callBlueprintBackend(
@@ -3719,13 +3755,8 @@
       }
       URL.revokeObjectURL(objectUrl);
       inputEl.value = "";
-      if (compactDataUrl) {
-        callBlueprintBackend("processBarcodeImageServerSide", { base64DataUrl: compactDataUrl }, function(res) {
-          if (res && res.success && res.item) { document.getElementById("manual-barcode-input").value = res.code || ""; applyScannedItemToUI(res.item); }
-          else if (res && res.code) { document.getElementById("manual-barcode-input").value = res.code; lookupBarcodeNutrition(res.code); }
-          else { statusEl.style.color = "var(--status-yellow)"; statusEl.textContent = "Try 🎥 LIVE SCAN or type the brand name above."; }
-        });
-      }
+      statusEl.style.color = "var(--status-yellow)";
+      statusEl.textContent = "Try 🎥 LIVE SCAN or type the brand name above.";
     };
     img.src = objectUrl;
   }
@@ -3811,19 +3842,9 @@
             f: Math.round(fVal * 10) / 10
           });
         } else {
-          callBlueprintBackend("lookupBarcodeServerSide", { barcode: cleanCode }, function(res) {
-            if (res && res.success && res.item) applyScannedItemToUI(res.item);
-            else {
-              statusEl.style.color = "var(--status-yellow)";
-              statusEl.textContent = "Barcode " + cleanCode + " not in public registry — type the brand name above!";
-            }
-          });
+          statusEl.style.color = "var(--status-yellow)";
+          statusEl.textContent = "Barcode " + cleanCode + " not in public registry — type the brand name above!";
         }
-      })
-      .catch(function() {
-        callBlueprintBackend("lookupBarcodeServerSide", { barcode: cleanCode }, function(res) {
-          if (res && res.success && res.item) applyScannedItemToUI(res.item);
-        });
       });
   }
 
@@ -3832,8 +3853,14 @@
       ? activeAthlete.supplements
       : SUPPLEMENT_SECTIONS;
 
+    if (!suppSections.length) {
+      document.getElementById("supplements-container").innerHTML = '<div class="card" style="text-align:center;color:var(--text-muted);font-size:12px;">No supplements assigned yet.</div>';
+      updateSuppComplianceCount(true);
+      return;
+    }
+
     document.getElementById("supplements-container").innerHTML = suppSections.map(function(sec) {
-      var itemsHtml = sec.items.map(function(s) {
+      var itemsHtml = (sec.items || []).map(function(s) {
         return (
           '<label style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer;">' +
             '<div>' +
@@ -3936,6 +3963,26 @@
       btn.textContent = "SAVE ATHLETE";
       btn.disabled = false;
       errEl.textContent = "Network error — try again.";
+    });
+  }
+
+  // ==========================================
+  // 1-CLICK NEW WEEK 7-DAY TRACKER RESET
+  // ==========================================
+  function resetClientWeeklyTracker() {
+    if (!confirm("Reset " + activeAthlete.name + "'s 7-day weight/steps/water tracker for the new week?")) return;
+    callBlueprintBackend("resetWeeklyTracker", {
+      authPin: sessionPinToken,
+      clientName: activeAthlete.name
+    }, function(res) {
+      if (res && res.success) {
+        activeAthlete.dailyTracker = JSON.parse(JSON.stringify(DEFAULT_TRACKER));
+        dailyWaterOz = 0;
+        try { localStorage.removeItem(getWaterStorageKey()); } catch (e) {}
+        updateWaterUI();
+        renderDailyTracker();
+        triggerSaveToast("🧹 7-Day Tracker Reset for New Week!");
+      }
     });
   }
 
@@ -4104,10 +4151,88 @@
   }
 
   // ==========================================
-  // PER-CLIENT HUB (CHECK-INS + LIFT HISTORY)
+  // COACH SUPPLEMENT STACK EDITOR
+  // ==========================================
+  let coachEditSupps = [];
+
+  function openCoachSuppsEditor() {
+    coachEditSupps = JSON.parse(JSON.stringify(activeAthlete.supplements || []));
+    document.getElementById("cs-title").textContent = "💊 EDIT SUPPS: " + activeAthlete.name.toUpperCase();
+    renderCoachSuppsEditor();
+    document.getElementById("coach-supps-modal").classList.add("open");
+  }
+
+  function renderCoachSuppsEditor() {
+    var box = document.getElementById("cs-sections-list");
+    if (!coachEditSupps.length) {
+      box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;padding:12px 0;">No supplement sections yet. Click + ADD SECTION above.</div>';
+      return;
+    }
+    box.innerHTML = coachEditSupps.map(function(sec, sIdx) {
+      var itemRows = (sec.items || []).map(function(it, iIdx) {
+        return (
+          '<div style="display:grid;grid-template-columns:1.2fr 1fr 1.2fr 30px;gap:5px;margin-top:6px;align-items:center;">' +
+            '<input type="text" value="' + escapeHtml(it.name || "") + '" placeholder="Supplement & Dose" oninput="coachEditSupps[' + sIdx + '].items[' + iIdx + '].name=this.value" style="padding:6px;font-size:12px;">' +
+            '<input type="text" value="' + escapeHtml(it.timing || "") + '" placeholder="Timing (e.g. AM)" oninput="coachEditSupps[' + sIdx + '].items[' + iIdx + '].timing=this.value" style="padding:6px;font-size:12px;">' +
+            '<input type="text" value="' + escapeHtml(it.purpose || "") + '" placeholder="Purpose" oninput="coachEditSupps[' + sIdx + '].items[' + iIdx + '].purpose=this.value" style="padding:6px;font-size:12px;">' +
+            '<button type="button" class="ctrl-btn" style="padding:5px;color:var(--status-red);" onclick="coachEditSupps[' + sIdx + '].items.splice(' + iIdx + ',1);renderCoachSuppsEditor();">✕</button>' +
+          '</div>'
+        );
+      }).join("");
+
+      return (
+        '<div class="q-card" style="margin-bottom:10px;">' +
+          '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">' +
+            '<input type="text" value="' + escapeHtml(sec.title) + '" oninput="coachEditSupps[' + sIdx + '].title=this.value" style="padding:6px 8px;font-size:13px;font-weight:700;">' +
+            '<button type="button" class="ctrl-btn" style="padding:5px 8px;font-size:10px;color:var(--status-green);" onclick="addCoachSuppItem(' + sIdx + ')">+ SUPP</button>' +
+            '<button type="button" class="ctrl-btn" style="padding:5px 8px;font-size:10px;color:var(--status-red);" onclick="coachEditSupps.splice(' + sIdx + ',1);renderCoachSuppsEditor();">DEL</button>' +
+          '</div>' +
+          itemRows +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  function addCoachSuppSection() {
+    coachEditSupps.push({
+      title: "DAILY HEALTH & PERFORMANCE STACK",
+      items: [{ name: "Creatine Monohydrate (5g)", timing: "Post-Workout / Daily", purpose: "ATP & Cell Volumization" }]
+    });
+    renderCoachSuppsEditor();
+  }
+
+  function addCoachSuppItem(sIdx) {
+    coachEditSupps[sIdx].items = coachEditSupps[sIdx].items || [];
+    coachEditSupps[sIdx].items.push({ name: "", timing: "Morning", purpose: "" });
+    renderCoachSuppsEditor();
+  }
+
+  function saveCoachSuppsEditor() {
+    var btn = document.getElementById("cs-save-btn");
+    btn.textContent = "SAVING...";
+    btn.disabled = true;
+    callBlueprintBackend("saveClientPlans", {
+      authPin: sessionPinToken,
+      clientName: activeAthlete.name,
+      supplements: coachEditSupps
+    }, function(res) {
+      btn.textContent = "SAVE SUPPLEMENTS";
+      btn.disabled = false;
+      if (res && res.success) {
+        activeAthlete.supplements = coachEditSupps;
+        renderSupplements();
+        document.getElementById("coach-supps-modal").classList.remove("open");
+        triggerSaveToast("✓ Supplements Saved to DB!");
+      }
+    });
+  }
+
+  // ==========================================
+  // PER-CLIENT HUB (CHECK-INS + LIFT LOG + PROGRESS CHARTS)
   // ==========================================
   let clientHubData = { checkIns: [], gymLogs: [] };
   let clientHubTab = "checkins";
+  let selectedChartExercise = "";
 
   function openClientHubModal() {
     document.getElementById("ch-title").textContent = "📂 " + activeAthlete.name.toUpperCase() + " — CLIENT HUB";
@@ -4131,7 +4256,57 @@
     clientHubTab = tab;
     document.getElementById("ch-tab-ci").classList.toggle("active", tab === "checkins");
     document.getElementById("ch-tab-logs").classList.toggle("active", tab === "logs");
+    document.getElementById("ch-tab-charts").classList.toggle("active", tab === "charts");
     renderClientHubBody();
+  }
+
+  function deleteClientHubCheckIn(checkinId) {
+    if (!confirm("Delete this check-in permanently?")) return;
+    callBlueprintBackend("deleteCheckIn", {
+      authPin: sessionPinToken,
+      checkinId: checkinId
+    }, function(res) {
+      if (res && res.success) {
+        clientHubData.checkIns = clientHubData.checkIns.filter(function(c) { return String(c.id) !== String(checkinId); });
+        renderClientHubBody();
+        triggerSaveToast("🗑️ Check-In Deleted");
+      }
+    });
+  }
+
+  function buildSvgLineChart(points, colorHex, unitLabel) {
+    if (!points || points.length < 2) {
+      return '<div style="padding:18px 0;text-align:center;color:var(--text-muted);font-family:var(--font-mono);font-size:11px;">Log at least 2 entries to plot trend line.</div>';
+    }
+    var w = 560, h = 150, padX = 36, padY = 24;
+    var vals = points.map(function(p) { return p.val; });
+    var minV = Math.min.apply(null, vals);
+    var maxV = Math.max.apply(null, vals);
+    if (minV === maxV) { minV -= 5; maxV += 5; }
+
+    var coords = points.map(function(pt, i) {
+      var x = padX + (i / (points.length - 1)) * (w - padX * 2);
+      var y = (h - padY) - ((pt.val - minV) / (maxV - minV)) * (h - padY * 2);
+      return { x: x, y: y, val: pt.val, label: pt.label };
+    });
+
+    var polyPoints = coords.map(function(c) { return c.x.toFixed(1) + "," + c.y.toFixed(1); }).join(" ");
+    var dotsHtml = coords.map(function(c, i) {
+      var showLabel = (i === 0 || i === coords.length - 1 || coords.length <= 8);
+      return (
+        '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="4" fill="' + colorHex + '" stroke="#0B0F19" stroke-width="1.5"/>' +
+        (showLabel ? '<text x="' + c.x.toFixed(1) + '" y="' + (c.y - 8).toFixed(1) + '" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" text-anchor="middle">' + c.val + unitLabel + '</text>' : '') +
+        (showLabel ? '<text x="' + c.x.toFixed(1) + '" y="' + (h - 5) + '" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle">' + escapeHtml(c.label) + '</text>' : '')
+      );
+    }).join("");
+
+    return (
+      '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;display:block;">' +
+        '<line x1="' + padX + '" y1="' + (h - padY) + '" x2="' + (w - padX) + '" y2="' + (h - padY) + '" stroke="#2D3559" stroke-width="1"/>' +
+        '<polyline fill="none" stroke="' + colorHex + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + polyPoints + '"/>' +
+        dotsHtml +
+      '</svg>'
+    );
   }
 
   function renderClientHubBody() {
@@ -4145,9 +4320,12 @@
         var p = ci.payload || {};
         return (
           '<div class="q-card" style="border-left:3px solid var(--status-green);">' +
-            '<div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;margin-bottom:6px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);font-size:11px;margin-bottom:6px;gap:8px;">' +
               '<strong style="color:#fff;">📅 ' + escapeHtml(ci.submittedAt) + '</strong>' +
-              '<span style="color:var(--status-green);">Weight: ' + escapeHtml(ci.weight || "—") + ' lbs</span>' +
+              '<div style="display:flex;align-items:center;gap:8px;">' +
+                '<span style="color:var(--status-green);">Weight: ' + escapeHtml(ci.weight || "—") + ' lbs</span>' +
+                '<button type="button" class="ctrl-btn" style="padding:2px 7px;font-size:10px;border-color:var(--status-red);color:#FCA5A5;" onclick="deleteClientHubCheckIn(\'' + escapeHtml(ci.id) + '\')">🗑️</button>' +
+              '</div>' +
             '</div>' +
             '<div style="font-family:var(--font-mono);font-size:10px;color:var(--bp-bright);margin-bottom:6px;">' +
               'Nutrition: ' + escapeHtml(p.nutritionRate || "—") + '/5 · Training: ' + escapeHtml(p.trainingRate || "—") + '/5 · Sleep: ' + escapeHtml(p.sleepHours || "—") + 'h (' + escapeHtml(p.sleepRate || "—") + '/5) · Energy: ' + escapeHtml(p.energyRate || "—") + '/5' +
@@ -4158,7 +4336,7 @@
           '</div>'
         );
       }).join("");
-    } else {
+    } else if (clientHubTab === "logs") {
       if (!clientHubData.gymLogs.length) {
         box.innerHTML = '<div style="padding:14px 0;text-align:center;">No lifts logged yet for ' + escapeHtml(activeAthlete.name) + '.</div>';
         return;
@@ -4177,6 +4355,57 @@
           '</div>'
         );
       }).join("");
+    } else {
+      // PROGRESS CHARTS TAB
+      var weightPts = clientHubData.checkIns
+        .slice()
+        .reverse()
+        .map(function(c) {
+          return { val: parseFloat(c.weight), label: (c.submittedAt || "").slice(5, 10) };
+        })
+        .filter(function(p) { return !isNaN(p.val) && p.val > 0; });
+
+      var exNames = [];
+      clientHubData.gymLogs.forEach(function(l) {
+        if (l.exerciseName && exNames.indexOf(l.exerciseName) === -1) exNames.push(l.exerciseName);
+      });
+      if (!selectedChartExercise || exNames.indexOf(selectedChartExercise) === -1) {
+        selectedChartExercise = exNames[0] || "";
+      }
+
+      var liftPts = clientHubData.gymLogs
+        .filter(function(l) { return l.exerciseName === selectedChartExercise; })
+        .slice()
+        .reverse()
+        .map(function(l) {
+          var firstLoad = parseFloat(String(l.topLoad || "").split("/")[0]);
+          return { val: firstLoad, label: (l.loggedAt || "").slice(5, 10) };
+        })
+        .filter(function(p) { return !isNaN(p.val) && p.val > 0; });
+
+      var exSelectHtml = exNames.length
+        ? '<select onchange="selectedChartExercise=this.value;renderClientHubBody();" style="padding:5px 8px;font-size:12px;max-width:240px;">' +
+            exNames.map(function(n) {
+              return '<option value="' + escapeHtml(n) + '" ' + (n === selectedChartExercise ? "selected" : "") + '>' + escapeHtml(n) + '</option>';
+            }).join("") +
+          '</select>'
+        : '';
+
+      box.innerHTML =
+        '<div class="chart-box">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+            '<span class="mono-label" style="color:var(--status-green);">⚖️ CHECK-IN WEIGHT TREND (LBS)</span>' +
+            '<span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);">' + weightPts.length + ' DATA POINTS</span>' +
+          '</div>' +
+          buildSvgLineChart(weightPts, "#10B981", " lb") +
+        '</div>' +
+        '<div class="chart-box">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">' +
+            '<span class="mono-label" style="color:#38BDF8;">📈 TOP-SET LOAD PROGRESSION</span>' +
+            exSelectHtml +
+          '</div>' +
+          buildSvgLineChart(liftPts, "#38BDF8", " lb") +
+        '</div>';
     }
   }
 </script>
