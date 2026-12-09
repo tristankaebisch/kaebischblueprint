@@ -10,7 +10,7 @@
   <title>KAEBISCH BLUEPRINT // ATHLETE PORTAL</title>
 
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./logo.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='22' fill='%230B0F19'/%3E%3Crect x='14' y='14' width='92' height='92' rx='16' fill='%2311172B' stroke='%236370A8' stroke-width='4'/%3E%3Crect x='38' y='32' width='11' height='56' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M54 60 L82 38' stroke='%238E95D3' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M54 60 L82 82' stroke='%238E95D3' stroke-width='11' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -142,12 +142,28 @@
         gap: 10px !important;
       }
 
-      /* Stack supplement editor rows cleanly on mobile */
+      /* Stack Split, Meals & Supps editor rows cleanly on mobile */
+      #cm-meals-list .q-card > div[style*="grid-template-columns"],
       #cs-sections-list .q-card > div[style*="grid-template-columns"] {
         grid-template-columns: 1fr !important;
         gap: 6px !important;
         padding-bottom: 8px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      #ct-days-list .q-card div[style*="grid-template-columns"] {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 6px !important;
+      }
+
+      #ct-days-list .q-card div[style*="grid-template-columns"] > input:first-child {
+        grid-column: 1 / -1;
+      }
+
+      #ct-days-list .q-card > div:first-child,
+      #cm-meals-list .q-card > div:first-child,
+      #cs-sections-list .q-card > div:first-child {
+        flex-wrap: wrap !important;
       }
 
       #kb-supp-quick-bar {
@@ -335,9 +351,9 @@
       <div class="phase-progress-card">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span class="mono-label" style="color:#fff;">BLOCK PROGRESSION</span>
-          <span style="font-family:var(--font-mono);font-size:11px;color:var(--status-green);font-weight:800;">WEEK 3 OF 12 · LOCKED IN</span>
+          <span id="ov-block-label" style="font-family:var(--font-mono);font-size:11px;color:var(--status-green);font-weight:800;">ACTIVE BLOCK · LOCKED IN</span>
         </div>
-        <div class="phase-progress-track"><div class="phase-progress-fill" style="width:25%;"></div></div>
+        <div class="phase-progress-track"><div class="phase-progress-fill" id="ov-block-fill" style="width:100%;"></div></div>
       </div>
 
       <div class="section-banner"><span>WEEKLY EXECUTION FLOW</span><span style="color:var(--bp-bright);font-size:10px;">FOLLOW IN ORDER</span></div>
@@ -741,6 +757,41 @@
       e.target.classList.remove("open");
     }
   });
+
+  function updateBlockProgressionUI(athlete) {
+    var labelEl = document.getElementById("ov-block-label");
+    var fillEl = document.getElementById("ov-block-fill");
+    if (!labelEl || !fillEl || !athlete) return;
+
+    var cur = Number(athlete.currentWeek || athlete.blockWeek);
+    var tot = Number(athlete.totalWeeks || athlete.blockWeeks);
+
+    if ((!cur || !tot) && athlete.phase) {
+      var m = String(athlete.phase).match(/week\s*(\d+)(?:\s*(?:of|\/)\s*(\d+))?/i);
+      if (m) {
+        cur = parseInt(m[1], 10);
+        tot = m[2] ? parseInt(m[2], 10) : 12;
+      }
+    }
+
+    if (cur > 0 && tot > 0) {
+      var pct = Math.max(5, Math.min(100, Math.round((cur / tot) * 100)));
+      labelEl.textContent = "WEEK " + cur + " OF " + tot + " · LOCKED IN";
+      fillEl.style.width = pct + "%";
+    } else {
+      labelEl.textContent = "ACTIVE BLOCK · LOCKED IN";
+      fillEl.style.width = "100%";
+    }
+  }
+
+  if (typeof openPortalFor === "function") {
+    var _origOpenPortalFor = openPortalFor;
+    openPortalFor = function(athlete, pin) {
+      var res = _origOpenPortalFor.apply(this, arguments);
+      updateBlockProgressionUI(athlete);
+      return res;
+    };
+  }
 </script>
 </body>
 </html>
