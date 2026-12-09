@@ -700,3 +700,55 @@ body {
     max-width: 540px;
   }
 }
+/* ==========================================
+   DESKTOP MONITOR VS. PHONE LAYOUT SPLIT
+   ========================================== */
+@media (min-width: 900px) {
+  main,
+  .coach-bar-inner {
+    max-width: 1020px;
+  }
+
+  .nav-pills {
+    max-width: 1020px;
+    margin: 0 auto;
+    justify-content: center;
+  }
+
+  /* Two-column top layout on Start Here for desktop monitors */
+  #tab-overview.active {
+    display: grid;
+    grid-template-columns: minmax(300px, 380px) 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+
+  #tab-overview > .hero-brand-card {
+    margin-bottom: 0;
+  }
+
+  #tab-overview > .program-meta-grid,
+  #tab-overview > .phase-progress-card {
+    grid-column: 2;
+    margin-bottom: 12px;
+  }
+
+  #tab-overview > .section-banner,
+  #tab-overview > .btn-whatsapp {
+    grid-column: 1 / -1;
+  }
+
+  /* 2x2 grid for the 4 execution steps on wide screens */
+  #tab-overview > .flow-step-card {
+    margin-bottom: 0;
+    height: 100%;
+  }
+
+  #tab-overview > .flow-step-card:nth-of-type(odd) {
+    grid-column: 1;
+  }
+
+  #tab-overview > .flow-step-card:nth-of-type(even) {
+    grid-column: 2;
+  }
+}
