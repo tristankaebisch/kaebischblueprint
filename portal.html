@@ -111,6 +111,7 @@
       <button type="button" class="pill" data-tab="checkin" onclick="switchPortalTab('checkin', this)">Weekly Check-in</button>
       <button type="button" class="pill" data-tab="scanner" onclick="switchPortalTab('scanner', this)">Food Scanner</button>
       <button type="button" class="pill" data-tab="supplements" onclick="switchPortalTab('supplements', this)">Supplements</button>
+      <button type="button" class="pill" data-tab="progress" onclick="switchPortalTab('progress', this)">Progress</button>
     </nav>
   </header>
 
@@ -386,6 +387,40 @@
     </section>
   </main>
 </div>
+
+  <!-- TAB 7: PROGRESS & ANALYTICS -->
+    <section id="tab-progress" class="tab-view">
+      <div class="section-banner"><span>ATHLETE PROGRESS & ANALYTICS</span><span style="color:var(--status-green);font-size:10px;">LIVE DB</span></div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span class="mono-label">⚡ WEEKLY COMPLIANCE SCORE</span>
+          <span id="an-compliance-score" style="font-family:var(--font-mono);font-size:20px;font-weight:800;color:var(--status-green);">—%</span>
+        </div>
+        <div class="vol-bar-track"><div class="vol-bar-fill" id="an-compliance-bar" style="width:0%;background:linear-gradient(90deg,var(--bp-primary),var(--status-green));"></div></div>
+        <div id="an-compliance-breakdown" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:8px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="mono-label">🎥 COACH REVIEWS & LOOM BREAKDOWNS</span></div>
+        <div id="athlete-reviews-feed"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="mono-label">⚖️ BODYWEIGHT TRENDLINE</span></div>
+        <div id="athlete-weight-chart-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="mono-label">🏆 ALL-TIME PR TROPHY CASE (e1RM)</span></div>
+        <div id="athlete-pr-trophy-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="mono-label">📊 WEEKLY MUSCLE GROUP VOLUME</span></div>
+        <div id="an-muscle-volume-box"></div>
+      </div>
+    </section>
 
 <!-- FLOATING REST TIMER -->
 <div id="rest-timer-bar">
