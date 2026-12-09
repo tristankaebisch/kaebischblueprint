@@ -1,0 +1,585 @@
+let coachEditTraining = [];
+let coachEditMeals = [];
+let coachEditSupps = [];
+let clientHubData = { checkIns: [], gymLogs: [] };
+let clientHubTab = "checkins";
+let selectedChartExercise = "";
+let photoCompareLeftIdx = 0;
+let photoCompareRightIdx = 0;
+let photoCompareAngle = "front";
+let coachTemplatesCache = [];
+
+// ==========================================
+// MASTER ROSTER & CLIENT SWITCHER
+// ==========================================
+function activateCoachAdminPortal(rosterList) {
+  adminMasterRoster = rosterList || [];
+  if (!adminMasterRoster.length) return;
+  isCoachAdminMode = true;
+
+  document.getElementById("coach-admin-bar").style.display = "block";
+  document.getElementById("admin-roster-overview").style.display = "block";
+
+  var sel = document.getElementById("admin-client-select");
+  sel.innerHTML = adminMasterRoster.map(function(c, idx) {
+    return '<option value="' + idx + '">' + escapeHtml(c.name) + ' (PIN: ' + escapeHtml(c.pin || "—") + ')</option>';
+  }).join("");
+
+  renderAdminRosterCards(0);
+  openPortalFor(adminMasterRoster[0], adminMasterRoster[0].pin);
+}
+
+function renderAdminRosterCards(activeIdx) {
+  var box = document.getElementById("admin-roster-cards");
+  if (!box) return;
+  box.innerHTML = adminMasterRoster.map(function(c, idx) {
+    var weights = (c.dailyTracker || []).map(function(r) { return parseFloat(r.weight); }).filter(function(v) { return !isNaN(v); });
+    var avgW = weights.length ? ((weights.reduce(function(a, b) { return a + b; }, 0) / weights.length).toFixed(1) + " lbs") : "No weigh-ins";
+    var isSelected = idx === activeIdx;
+    return (
+      '<div onclick="switchAdminActiveClient(' + idx + ')" style="background:' + (isSelected ? 'rgba(83,88,145,0.32)' : 'var(--bg-card)') + ';border:1px solid ' + (isSelected ? 'var(--status-yellow)' : 'var(--border-cad)') + ';border-radius:10px;padding:10px 12px;cursor:pointer;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+          '<strong style="font-family:var(--font-display);font-size:13px;color:#fff;">' + escapeHtml(c.name) + '</strong>' +
+          '<span style="font-family:var(--font-mono);font-size:10px;color:var(--status-yellow);">PIN: ' + escapeHtml(c.pin || "—") + '</span>' +
+        '</div>' +
+        '<div style="font-size:11px;color:var(--bp-bright);font-family:var(--font-mono);margin:2px 0 6px;">' + escapeHtml(c.phase || "Lean Hypertrophy") + '</div>' +
+        '<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);display:flex;justify-content:space-between;">' +
+          '<span>Macros: <strong style="color:#fff;">' + c.targetProtein + 'P/' + c.targetCarbs + 'C/' + c.targetFats + 'F</strong></span>' +
+          '<span>Avg Wt: <strong style="color:var(--status-green);">' + avgW + '</strong></span>' +
+        '</div>' +
+        '<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-top:4px;">Last Check-In: <span style="color:#fff;">' + escapeHtml(c.lastCheckIn || "Pending") + '</span></div>' +
+      '</div>'
+    );
+  }).join("");
+}
+
+function switchAdminActiveClient(idxVal) {
+  var idx = parseInt(idxVal, 10) || 0;
+  var targetClient = adminMasterRoster[idx];
+  if (!targetClient) return;
+  document.getElementById("admin-client-select").value = idx;
+  renderAdminRosterCards(idx);
+  openPortalFor(targetClient, targetClient.pin);
+  triggerSaveToast("👑 Viewing: " + targetClient.name);
+}
+
+function toggleAdminRosterGrid() {
+  var g = document.getElementById("admin-roster-overview");
+  if (g) g.style.display = (g.style.display === "none") ? "block" : "none";
+}
+
+// ==========================================
+// ADD / EDIT CLIENT & 1-CLICK RESET WEEK
+// ==========================================
+function openCoachClientModal(mode) {
+  document.getElementById("cc-mode").value = mode;
+  document.getElementById("cc-error").textContent = "";
+  if (mode === "edit") {
+    document.getElementById("cc-modal-title").textContent = "✏️ EDIT ATHLETE: " + activeAthlete.name.toUpperCase();
+    document.getElementById("cc-orig-name").value = activeAthlete.name;
+    document.getElementById("cc-name").value = activeAthlete.name;
+    document.getElementById("cc-pin").value = activeAthlete.pin || "";
+    document.getElementById("cc-phase").value = activeAthlete.phase || "Lean Hypertrophy";
+    document.getElementById("cc-steps").value = activeAthlete.targetSteps || 10000;
+    document.getElementById("cc-p").value = activeAthlete.targetProtein || 220;
+    document.getElementById("cc-c").value = activeAthlete.targetCarbs || 320;
+    document.getElementById("cc-f").value = activeAthlete.targetFats || 60;
+    document.getElementById("cc-water").value = activeAthlete.waterTarget || "120 - 200 oz";
+    document.getElementById("cc-directive").value = activeAthlete.coachDirective || "";
+  } else {
+    document.getElementById("cc-modal-title").textContent = "👑 ADD NEW ATHLETE";
+    document.getElementById("cc-orig-name").value = "";
+    document.getElementById("cc-name").value = "";
+    document.getElementById("cc-pin").value = String(Math.floor(1000 + Math.random() * 9000));
+    document.getElementById("cc-phase").value = "Lean Hypertrophy";
+    document.getElementById("cc-steps").value = 10000;
+    document.getElementById("cc-p").value = 200;
+    document.getElementById("cc-c").value = 280;
+    document.getElementById("cc-f").value = 60;
+    document.getElementById("cc-water").value = "120 - 200 oz";
+    document.getElementById("cc-directive").value = "Execute every working set to true 0–1 RIR with strict tempo, hit 10,000 steps daily, and keep hydration at 128–200 oz.";
+  }
+  document.getElementById("coach-client-modal").classList.add("open");
+}
+
+function saveCoachClientModal() {
+  var mode = document.getElementById("cc-mode").value;
+  var name = document.getElementById("cc-name").value.trim();
+  var pin = document.getElementById("cc-pin").value.trim();
+  var errEl = document.getElementById("cc-error");
+  var btn = document.getElementById("cc-save-btn");
+  if (!name || pin.length !== 4) { errEl.textContent = "Enter a full name and a 4-digit PIN."; return; }
+  errEl.textContent = ""; btn.textContent = "SAVING..."; btn.disabled = true;
+
+  callBlueprintBackend("upsertClient", {
+    authPin: sessionPinToken, mode: mode, originalName: document.getElementById("cc-orig-name").value,
+    name: name, pin: pin, phase: document.getElementById("cc-phase").value.trim(),
+    targetSteps: document.getElementById("cc-steps").value, targetProtein: document.getElementById("cc-p").value,
+    targetCarbs: document.getElementById("cc-c").value, targetFats: document.getElementById("cc-f").value,
+    waterTarget: document.getElementById("cc-water").value.trim(), coachDirective: document.getElementById("cc-directive").value.trim()
+  }, function(res) {
+    btn.textContent = "SAVE ATHLETE"; btn.disabled = false;
+    if (res && res.success) {
+      document.getElementById("coach-client-modal").classList.remove("open");
+      triggerSaveToast(mode === "create" ? "✓ Athlete Created!" : "✓ Athlete Updated!");
+      refreshLiveSheetData();
+    } else {
+      errEl.textContent = (res && res.message) ? res.message : "Could not save athlete.";
+    }
+  }, function() { btn.textContent = "SAVE ATHLETE"; btn.disabled = false; errEl.textContent = "Network error."; });
+}
+
+function resetClientWeeklyTracker() {
+  if (!confirm("Reset " + activeAthlete.name + "'s 7-day weight/steps/water tracker for the new week?")) return;
+  callBlueprintBackend("resetWeeklyTracker", { authPin: sessionPinToken, clientName: activeAthlete.name }, function(res) {
+    if (res && res.success) {
+      activeAthlete.dailyTracker = JSON.parse(JSON.stringify(DEFAULT_TRACKER));
+      dailyWaterOz = 0;
+      try { localStorage.removeItem(getWaterStorageKey()); } catch (e) {}
+      updateWaterUI(); renderDailyTracker();
+      triggerSaveToast("🧹 7-Day Tracker Reset!");
+    }
+  });
+}
+
+// ==========================================
+// TRAINING SPLIT EDITOR (WITH VIDEO URL)
+// ==========================================
+function openCoachTrainingEditor() {
+  coachEditTraining = JSON.parse(JSON.stringify(activeAthlete.training || []));
+  document.getElementById("ct-title").textContent = "🏋️ EDIT SPLIT: " + activeAthlete.name.toUpperCase();
+  renderCoachTrainingEditor();
+  document.getElementById("coach-training-modal").classList.add("open");
+}
+
+function renderCoachTrainingEditor() {
+  var box = document.getElementById("ct-days-list");
+  if (!coachEditTraining.length) { box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;padding:12px 0;">No days yet. Click + ADD DAY above.</div>'; return; }
+  box.innerHTML = coachEditTraining.map(function(d, dIdx) {
+    var exRows = (d.exercises || []).map(function(ex, eIdx) {
+      return (
+        '<div style="background:var(--bg-input);padding:6px;border-radius:6px;margin-top:6px;">' +
+          '<div style="display:grid;grid-template-columns:1.8fr 50px 75px 70px 28px;gap:5px;align-items:center;">' +
+            '<input type="text" value="' + escapeHtml(ex.name) + '" placeholder="Exercise" oninput="coachEditTraining[' + dIdx + '].exercises[' + eIdx + '].name=this.value" style="padding:6px;font-size:12px;">' +
+            '<input type="number" value="' + escapeHtml(ex.working || 2) + '" placeholder="Sets" oninput="coachEditTraining[' + dIdx + '].exercises[' + eIdx + '].working=this.value;coachEditTraining[' + dIdx + '].exercises[' + eIdx + '].workingCount=Number(this.value)||1" style="padding:6px;font-size:12px;text-align:center;">' +
+            '<input type="text" value="' + escapeHtml(ex.reps || "8-12") + '" placeholder="Reps" oninput="coachEditTraining[' + dIdx + '].exercises[' + eIdx + '].reps=this.value" style="padding:6px;font-size:12px;">' +
+            '<input type="text" value="' + escapeHtml(ex.backoff || "-") + '" placeholder="Back-off" oninput="coachEditTraining[' + dIdx + '].exercises[' + eIdx + '].backoff=this.value" style="padding:6px;font-size:12px;">' +
+            '<button type="button" class="ctrl-btn" style="padding:5px;color:var(--status-red);" onclick="coachEditTraining[' + dIdx + '].exercises.splice(' + eIdx + ',1);renderCoachTrainingEditor();">✕</button>' +
+          '</div>' +
+          '<input type="url" value="' + escapeHtml(ex.videoUrl || "") + '" placeholder="Optional Demo Video URL (YouTube/TikTok)..." oninput="coachEditTraining[' + dIdx + '].exercises[' + eIdx + '].videoUrl=this.value" style="padding:5px 8px;font-size:11px;margin-top:5px;">' +
+        '</div>'
+      );
+    }).join("");
+    return (
+      '<div class="q-card" style="margin-bottom:10px;">' +
+        '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">' +
+          '<input type="text" value="' + escapeHtml(d.day) + '" oninput="coachEditTraining[' + dIdx + '].day=this.value" style="padding:6px 8px;font-size:13px;font-weight:700;">' +
+          '<button type="button" class="ctrl-btn" style="padding:5px 8px;font-size:10px;color:var(--status-green);" onclick="addCoachExercise(' + dIdx + ')">+ EX</button>' +
+          '<button type="button" class="ctrl-btn" style="padding:5px 8px;font-size:10px;color:var(--status-red);" onclick="coachEditTraining.splice(' + dIdx + ',1);renderCoachTrainingEditor();">DEL</button>' +
+        '</div>' + exRows + '</div>'
+    );
+  }).join("");
+}
+
+function addCoachTrainDay() {
+  coachEditTraining.push({ day: "DAY " + (coachEditTraining.length + 1) + " WORKOUT", isRest: false, exercises: [{ rowIdx: Date.now(), name: "New Exercise", feeder: "1-2", working: "2", workingCount: 2, reps: "8-12", backoff: "-", rir: "0-2", tempo: "3-1-0-1", videoCheck: false, cue: "", videoUrl: "" }] });
+  renderCoachTrainingEditor();
+}
+
+function addCoachExercise(dIdx) {
+  coachEditTraining[dIdx].isRest = false;
+  coachEditTraining[dIdx].exercises = coachEditTraining[dIdx].exercises || [];
+  coachEditTraining[dIdx].exercises.push({ rowIdx: Date.now(), name: "", feeder: "1-2", working: "2", workingCount: 2, reps: "8-12", backoff: "-", rir: "0-2", tempo: "3-1-0-1", videoCheck: false, cue: "", videoUrl: "" });
+  renderCoachTrainingEditor();
+}
+
+function saveCoachTrainingEditor() {
+  var btn = document.getElementById("ct-save-btn");
+  btn.textContent = "SAVING..."; btn.disabled = true;
+  callBlueprintBackend("saveClientPlans", { authPin: sessionPinToken, clientName: activeAthlete.name, training: coachEditTraining }, function(res) {
+    btn.textContent = "SAVE TRAINING SPLIT"; btn.disabled = false;
+    if (res && res.success) {
+      activeAthlete.training = coachEditTraining;
+      normalizeExerciseWorkingSets(activeAthlete.training);
+      renderWorkoutSplit();
+      document.getElementById("coach-training-modal").classList.remove("open");
+      triggerSaveToast("✓ Training Split Saved!");
+    }
+  });
+}
+
+// ==========================================
+// MEAL PLAN EDITOR (DROPDOWN FOOD DB)
+// ==========================================
+function openCoachMealsEditor() {
+  coachEditMeals = JSON.parse(JSON.stringify(activeAthlete.meals || []));
+  document.getElementById("cm-title").textContent = "🍽️ EDIT MEALS: " + activeAthlete.name.toUpperCase();
+  renderCoachMealsEditor();
+  document.getElementById("coach-meals-modal").classList.add("open");
+}
+
+function renderCoachMealsEditor() {
+  var box = document.getElementById("cm-meals-list");
+  if (!coachEditMeals.length) { box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;padding:12px 0;">No meals yet. Click + ADD MEAL above.</div>'; return; }
+  var db = activeAthlete.foodDb || { protein: [], carb: [], fat: [] };
+  box.innerHTML = coachEditMeals.map(function(m, mIdx) {
+    var itemRows = (m.items || []).map(function(it, iIdx) {
+      var catKey = it.cat || "protein";
+      var foodList = db[catKey] || [];
+      var hasMatch = foodList.some(function(f) { return f.name === it.food; });
+      var optionsHtml = '<option value="">-- Select ' + catKey.toUpperCase() + ' --</option>' +
+        (!hasMatch && it.food ? '<option value="' + escapeHtml(it.food) + '" selected>' + escapeHtml(it.food) + '</option>' : '') +
+        foodList.map(function(f) { return '<option value="' + escapeHtml(f.name) + '" ' + (f.name === it.food ? "selected" : "") + '>' + escapeHtml(f.name) + ' (' + escapeHtml(f.serving) + ')</option>'; }).join("");
+      return (
+        '<div style="display:grid;grid-template-columns:85px 1.6fr 75px 30px;gap:5px;margin-top:6px;align-items:center;">' +
+          '<select onchange="coachEditMeals[' + mIdx + '].items[' + iIdx + '].cat=this.value;coachEditMeals[' + mIdx + '].items[' + iIdx + '].food=\'\';renderCoachMealsEditor();" style="padding:6px;font-size:11px;">' +
+            '<option value="protein" ' + (catKey === "protein" ? "selected" : "") + '>Protein</option>' +
+            '<option value="carb" ' + (catKey === "carb" ? "selected" : "") + '>Carb</option>' +
+            '<option value="fat" ' + (catKey === "fat" ? "selected" : "") + '>Fat</option>' +
+          '</select>' +
+          '<select onchange="selectCoachMealFood(' + mIdx + ',' + iIdx + ',this.value)" style="padding:6px;font-size:12px;">' + optionsHtml + '</select>' +
+          '<input type="number" value="' + escapeHtml(it.grams || 0) + '" placeholder="Qty" oninput="coachEditMeals[' + mIdx + '].items[' + iIdx + '].grams=Number(this.value)||0" style="padding:6px;font-size:12px;text-align:right;">' +
+          '<button type="button" class="ctrl-btn" style="padding:5px;color:var(--status-red);" onclick="coachEditMeals[' + mIdx + '].items.splice(' + iIdx + ',1);renderCoachMealsEditor();">✕</button>' +
+        '</div>'
+      );
+    }).join("");
+    return (
+      '<div class="q-card" style="margin-bottom:10px;">' +
+        '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">' +
+          '<input type="text" value="' + escapeHtml(m.title) + '" oninput="coachEditMeals[' + mIdx + '].title=this.value" style="padding:6px 8px;font-size:13px;font-weight:700;">' +
+          '<button type="button" class="ctrl-btn" style="padding:5px 8px;font-size:10px;color:var(--status-green);" onclick="addCoachMealItem(' + mIdx + ')">+ FOOD</button>' +
+          '<button type="button" class="ctrl-btn" style="padding:5px 8px;font-size:10px;color:var(--status-red);" onclick="coachEditMeals.splice(' + mIdx + ',1);renderCoachMealsEditor();">DEL</button>' +
+        '</div>' + itemRows + '</div>'
+    );
+  }).join("");
+}
+
+function selectCoachMealFood(mIdx, iIdx, foodName) {
+  var it = coachEditMeals[mIdx].items[iIdx];
+  it.food = foodName;
+  var list = (activeAthlete.foodDb && activeAthlete.foodDb[it.cat || "protein"]) || [];
+  var fObj = list.find(function(f) { return f.name === foodName; });
+  if (fObj) {
+    it.grams = parseFloat(fObj.serving) || 100;
+    it.unit = String(fObj.serving || "g").replace(/[0-9.\s]+/g, "") || "g";
+    renderCoachMealsEditor();
+  }
+}
+
+function addCoachMealBlock() {
+  coachEditMeals.push({ title: "MEAL " + (coachEditMeals.length + 1), items: [{ rowIdx: Date.now(), cat: "protein", food: "", grams: 150, unit: "g" }] });
+  renderCoachMealsEditor();
+}
+function addCoachMealItem(mIdx) {
+  coachEditMeals[mIdx].items = coachEditMeals[mIdx].items || [];
+  coachEditMeals[mIdx].items.push({ rowIdx: Date.now() + mIdx, cat: "carb", food: "", grams: 100, unit: "g" });
+  renderCoachMealsEditor();
+}
+function saveCoachMealsEditor() {
+  var btn = document.getElementById("cm-save-btn");
+  btn.textContent = "SAVING..."; btn.disabled = true;
+  callBlueprintBackend("saveClientPlans", { authPin: sessionPinToken, clientName: activeAthlete.name, meals: coachEditMeals }, function(res) {
+    btn.textContent = "SAVE MEAL PLAN"; btn.disabled = false;
+    if (res && res.success) { activeAthlete.meals = coachEditMeals; renderMeals(); document.getElementById("coach-meals-modal").classList.remove("open"); triggerSaveToast("✓ Meal Plan Saved!"); }
+  });
+}
+
+// ==========================================
+// SUPPLEMENT EDITOR
+// ==========================================
+function openCoachSuppsEditor() {
+  coachEditSupps = JSON.parse(JSON.stringify(activeAthlete.supplements || []));
+  document.getElementById("cs-title").textContent = "💊 EDIT SUPPS: " + activeAthlete.name.toUpperCase();
+  renderCoachSuppsEditor();
+  document.getElementById("coach-supps-modal").classList.add("open");
+}
+
+function renderCoachSuppsEditor() {
+  var box = document.getElementById("cs-sections-list");
+  if (!coachEditSupps.length) { box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;padding:12px 0;">No sections yet. Click + ADD SECTION above.</div>'; return; }
+  box.innerHTML = coachEditSupps.map(function(sec, sIdx) {
+    var itemRows = (sec.items || []).map(function(it, iIdx) {
+      return (
+        '<div style="display:grid;grid-template-columns:1.2fr 1fr 1.2fr 30px;gap:5px;margin-top:6px;align-items:center;">' +
+          '<input type="text" value="' + escapeHtml(it.name || "") + '" placeholder="Supplement & Dose" oninput="coachEditSupps[' + sIdx + '].items[' + iIdx + '].name=this.value" style="padding:6px;font-size:12px;">' +
+          '<input type="text" value="' + escapeHtml(it.timing || "") + '" placeholder="Timing" oninput="coachEditSupps[' + sIdx + '].items[' + iIdx + '].timing=this.value" style="padding:6px;font-size:12px;">' +
+          '<input type="text" value="' + escapeHtml(it.purpose || "") + '" placeholder="Purpose" oninput="coachEditSupps[' + sIdx + '].items[' + iIdx + '].purpose=this.value" style="padding:6px;font-size:12px;">' +
+          '<button type="button" class="ctrl-btn" style="padding:5px;color:var(--status-red);" onclick="coachEditSupps[' + sIdx + '].items.splice(' + iIdx + ',1);renderCoachSuppsEditor();">✕</button>' +
+        '</div>'
+      );
+    }).join("");
+    return (
+      '<div class="q-card" style="margin-bottom:10px;">' +
+        '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">' +
+          '<input type="text" value="' + escapeHtml(sec.title) + '" oninput="coachEditSupps[' + sIdx + '].title=this.value" style="padding:6px 8px;font-size:13px;font-weight:700;">' +
+          '<button type="button" class="ctrl-btn" style="padding:5px 8px;font-size:10px;color:var(--status-green);" onclick="addCoachSuppItem(' + sIdx + ')">+ SUPP</button>' +
+          '<button type="button" class="ctrl-btn" style="padding:5px 8px;font-size:10px;color:var(--status-red);" onclick="coachEditSupps.splice(' + sIdx + ',1);renderCoachSuppsEditor();">DEL</button>' +
+        '</div>' + itemRows + '</div>'
+    );
+  }).join("");
+}
+
+function addCoachSuppSection() { coachEditSupps.push({ title: "DAILY HEALTH & PERFORMANCE", items: [{ name: "Creatine Monohydrate (5g)", timing: "Daily", purpose: "ATP & Performance" }] }); renderCoachSuppsEditor(); }
+function addCoachSuppItem(sIdx) { coachEditSupps[sIdx].items = coachEditSupps[sIdx].items || []; coachEditSupps[sIdx].items.push({ name: "", timing: "Morning", purpose: "" }); renderCoachSuppsEditor(); }
+function saveCoachSuppsEditor() {
+  var btn = document.getElementById("cs-save-btn");
+  btn.textContent = "SAVING..."; btn.disabled = true;
+  callBlueprintBackend("saveClientPlans", { authPin: sessionPinToken, clientName: activeAthlete.name, supplements: coachEditSupps }, function(res) {
+    btn.textContent = "SAVE SUPPLEMENTS"; btn.disabled = false;
+    if (res && res.success) { activeAthlete.supplements = coachEditSupps; renderSupplements(); document.getElementById("coach-supps-modal").classList.remove("open"); triggerSaveToast("✓ Supplements Saved!"); }
+  });
+}
+
+// ==========================================
+// SUNDAY REVIEW QUEUE (INBOX)
+// ==========================================
+function openReviewQueueModal() {
+  document.getElementById("rq-body").innerHTML = "Loading Sunday Review Queue...";
+  document.getElementById("review-queue-modal").classList.add("open");
+  callBlueprintBackend("getReviewQueue", { authPin: sessionPinToken }, function(res) {
+    if (!res || !res.success) { document.getElementById("rq-body").innerHTML = "Could not load queue."; return; }
+    var unrev = res.unreviewed || [];
+    var missing = res.missingThisWeek || [];
+
+    var missingHtml = missing.length
+      ? '<div class="q-card" style="border-left:3px solid var(--status-red);"><strong style="color:#FCA5A5;font-family:var(--font-mono);font-size:11px;">⚠️ MISSING CHECK-IN THIS WEEK (' + missing.length + '):</strong><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;">' +
+          missing.map(function(m) { return '<span class="plate-pill" style="border-color:var(--status-red);font-size:11px;">' + escapeHtml(m.name) + '</span>'; }).join("") +
+        '</div></div>'
+      : '<div class="q-card" style="border-left:3px solid var(--status-green);color:var(--status-green);font-family:var(--font-mono);font-size:11px;">✅ All active athletes have checked in this week!</div>';
+
+    var unrevHtml = unrev.length
+      ? unrev.map(function(ci) {
+          var p = ci.payload || {};
+          return (
+            '<div class="q-card" style="border-left:3px solid var(--status-yellow);">' +
+              '<div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;margin-bottom:6px;">' +
+                '<strong style="color:#fff;">' + escapeHtml(ci.clientName) + ' · ' + escapeHtml(ci.submittedAt) + '</strong>' +
+                '<span style="color:var(--status-green);">' + escapeHtml(ci.weight || "—") + ' lbs</span>' +
+              '</div>' +
+              '<div style="font-size:11px;color:var(--bp-bright);font-family:var(--font-mono);margin-bottom:6px;">Nut: ' + escapeHtml(p.nutritionRate || "—") + '/5 · Trn: ' + escapeHtml(p.trainingRate || "—") + '/5 · Sleep: ' + escapeHtml(p.sleepHours || "—") + 'h</div>' +
+              (p.bigWin ? '<div style="margin-bottom:4px;"><strong>Win:</strong> ' + escapeHtml(p.bigWin) + '</div>' : '') +
+              (p.coachNotes ? '<div style="margin-bottom:6px;"><strong>Notes:</strong> ' + escapeHtml(p.coachNotes) + '</div>' : '') +
+              '<input type="text" id="rq-fb-' + ci.id + '" placeholder="Write coach directive / feedback..." style="padding:7px;font-size:12px;margin-bottom:6px;">' +
+              '<input type="url" id="rq-loom-' + ci.id + '" placeholder="Optional Loom video link..." style="padding:7px;font-size:12px;margin-bottom:6px;">' +
+              '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;">' +
+                '<label style="font-size:11px;display:flex;align-items:center;gap:5px;"><input type="checkbox" id="rq-dir-' + ci.id + '" checked style="width:16px;height:16px;"> Push feedback to Weekly Directive</label>' +
+                '<button type="button" class="ctrl-btn active" onclick="markCheckInReviewed(\'' + ci.id + '\')">✓ MARK REVIEWED</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("")
+      : '<div style="text-align:center;padding:16px 0;color:var(--status-green);font-family:var(--font-mono);">🎉 Inbox Zero — All check-ins reviewed!</div>';
+
+    document.getElementById("rq-body").innerHTML = missingHtml + unrevHtml;
+  });
+}
+
+function markCheckInReviewed(ciId) {
+  var fb = (document.getElementById("rq-fb-" + ciId) || {}).value || "";
+  var loom = (document.getElementById("rq-loom-" + ciId) || {}).value || "";
+  var pushDir = (document.getElementById("rq-dir-" + ciId) || {}).checked || false;
+  callBlueprintBackend("reviewCheckIn", { authPin: sessionPinToken, checkinId: ciId, feedback: fb, loomUrl: loom, updateDirective: pushDir }, function(res) {
+    if (res && res.success) { triggerSaveToast("✓ Marked Reviewed!"); openReviewQueueModal(); }
+  });
+}
+
+// ==========================================
+// COACH TEMPLATE LIBRARY
+// ==========================================
+function openTemplatesModal() {
+  document.getElementById("tpl-list").innerHTML = "Loading templates...";
+  document.getElementById("templates-modal").classList.add("open");
+  callBlueprintBackend("getTemplates", { authPin: sessionPinToken }, function(res) {
+    coachTemplatesCache = (res && res.templates) ? res.templates : [];
+    renderTemplatesList();
+  });
+}
+
+function saveCurrentAsTemplate(type) {
+  var name = prompt("Name this " + type.toUpperCase() + " template (e.g. '5-Day PPL/UL' or '2800 kcal Cut'):");
+  if (!name || !name.trim()) return;
+  var data = type === "training" ? activeAthlete.training : (type === "meals" ? activeAthlete.meals : activeAthlete.supplements);
+  callBlueprintBackend("saveTemplate", { authPin: sessionPinToken, type: type, name: name.trim(), description: "Saved from " + activeAthlete.name, data: data }, function(res) {
+    if (res && res.success) { triggerSaveToast("📚 Template Saved!"); openTemplatesModal(); }
+  });
+}
+
+function renderTemplatesList() {
+  var box = document.getElementById("tpl-list");
+  if (!coachTemplatesCache.length) {
+    box.innerHTML = '<div style="text-align:center;padding:16px 0;color:var(--text-muted);">No templates saved yet. Use the buttons above to save ' + escapeHtml(activeAthlete.name) + '\'s current split, meals, or supps as a reusable template.</div>';
+    return;
+  }
+  box.innerHTML = coachTemplatesCache.map(function(t, idx) {
+    return (
+      '<div class="q-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+        '<div>' +
+          '<span class="role-tag" style="margin-left:0;margin-right:6px;">' + escapeHtml(t.type.toUpperCase()) + '</span>' +
+          '<strong style="color:#fff;">' + escapeHtml(t.name) + '</strong>' +
+          '<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">' + escapeHtml(t.description || "") + ' · ' + escapeHtml(t.createdAt) + '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<button type="button" class="ctrl-btn active" style="padding:5px 8px;font-size:10px;" onclick="applyTemplateToClient(' + idx + ')">APPLY TO ' + escapeHtml(activeAthlete.name.split(" ")[0].toUpperCase()) + '</button>' +
+          '<button type="button" class="ctrl-btn" style="padding:5px 7px;color:var(--status-red);" onclick="deleteCoachTemplate(\'' + t.id + '\')">🗑️</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join("");
+}
+
+function applyTemplateToClient(idx) {
+  var t = coachTemplatesCache[idx];
+  if (!t || !confirm("Apply '" + t.name + "' to " + activeAthlete.name + "? This will replace their current " + t.type + ".")) return;
+  var payload = { authPin: sessionPinToken, clientName: activeAthlete.name };
+  payload[t.type] = t.data;
+  callBlueprintBackend("saveClientPlans", payload, function(res) {
+    if (res && res.success) {
+      if (t.type === "training") { activeAthlete.training = JSON.parse(JSON.stringify(t.data)); normalizeExerciseWorkingSets(activeAthlete.training); renderWorkoutSplit(); }
+      if (t.type === "meals") { activeAthlete.meals = JSON.parse(JSON.stringify(t.data)); renderMeals(); }
+      if (t.type === "supplements") { activeAthlete.supplements = JSON.parse(JSON.stringify(t.data)); renderSupplements(); }
+      document.getElementById("templates-modal").classList.remove("open");
+      triggerSaveToast("✓ Applied '" + t.name + "' to " + activeAthlete.name + "!");
+    }
+  });
+}
+
+function deleteCoachTemplate(id) {
+  if (!confirm("Delete this template?")) return;
+  callBlueprintBackend("deleteTemplate", { authPin: sessionPinToken, id: id }, function() { openTemplatesModal(); });
+}
+
+// ==========================================
+// CLIENT HUB (CHECK-INS, LOGS, CHARTS, PHOTO COMPARE)
+// ==========================================
+function openClientHubModal() {
+  document.getElementById("ch-title").textContent = "📂 " + activeAthlete.name.toUpperCase() + " — CLIENT HUB";
+  document.getElementById("ch-body").innerHTML = "Loading " + escapeHtml(activeAthlete.name) + "'s database records...";
+  document.getElementById("client-hub-modal").classList.add("open");
+
+  callBlueprintBackend("getClientHistory", { authPin: sessionPinToken, clientName: activeAthlete.name }, function(res) {
+    if (res && res.success) {
+      clientHubData = { checkIns: res.checkIns || [], gymLogs: res.gymLogs || [] };
+      photoCompareLeftIdx = Math.max(0, clientHubData.checkIns.length - 1);
+      photoCompareRightIdx = 0;
+      renderClientHubBody();
+    } else {
+      document.getElementById("ch-body").innerHTML = "Could not load client history.";
+    }
+  });
+}
+
+function switchClientHubTab(tab) {
+  clientHubTab = tab;
+  ["ci", "logs", "charts", "photos"].forEach(function(k) {
+    var el = document.getElementById("ch-tab-" + k);
+    if (el) el.classList.toggle("active", (k === "ci" && tab === "checkins") || k === tab);
+  });
+  renderClientHubBody();
+}
+
+function deleteClientHubCheckIn(checkinId) {
+  if (!confirm("Delete this check-in permanently?")) return;
+  callBlueprintBackend("deleteCheckIn", { authPin: sessionPinToken, checkinId: checkinId }, function(res) {
+    if (res && res.success) {
+      clientHubData.checkIns = clientHubData.checkIns.filter(function(c) { return String(c.id) !== String(checkinId); });
+      renderClientHubBody(); triggerSaveToast("🗑️ Check-In Deleted");
+    }
+  });
+}
+
+function buildSvgLineChart(points, colorHex, unitLabel) {
+  if (!points || points.length < 2) return '<div style="padding:18px 0;text-align:center;color:var(--text-muted);font-family:var(--font-mono);font-size:11px;">Log at least 2 entries to plot trend line.</div>';
+  var w = 560, h = 150, padX = 36, padY = 24;
+  var vals = points.map(function(p) { return p.val; });
+  var minV = Math.min.apply(null, vals), maxV = Math.max.apply(null, vals);
+  if (minV === maxV) { minV -= 5; maxV += 5; }
+  var coords = points.map(function(pt, i) {
+    return { x: padX + (i / (points.length - 1)) * (w - padX * 2), y: (h - padY) - ((pt.val - minV) / (maxV - minV)) * (h - padY * 2), val: pt.val, label: pt.label };
+  });
+  var poly = coords.map(function(c) { return c.x.toFixed(1) + "," + c.y.toFixed(1); }).join(" ");
+  var dots = coords.map(function(c, i) {
+    var show = (i === 0 || i === coords.length - 1 || coords.length <= 8);
+    return '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="4" fill="' + colorHex + '" stroke="#0B0F19" stroke-width="1.5"/>' +
+      (show ? '<text x="' + c.x.toFixed(1) + '" y="' + (c.y - 8).toFixed(1) + '" fill="#fff" font-family="JetBrains Mono" font-size="10" font-weight="700" text-anchor="middle">' + c.val + unitLabel + '</text>' : '') +
+      (show ? '<text x="' + c.x.toFixed(1) + '" y="' + (h - 5) + '" fill="#94A3B8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">' + escapeHtml(c.label) + '</text>' : '');
+  }).join("");
+  return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;display:block;"><line x1="' + padX + '" y1="' + (h - padY) + '" x2="' + (w - padX) + '" y2="' + (h - padY) + '" stroke="#2D3559" stroke-width="1"/><polyline fill="none" stroke="' + colorHex + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + poly + '"/>' + dots + '</svg>';
+}
+
+function renderClientHubBody() {
+  var box = document.getElementById("ch-body");
+  if (clientHubTab === "checkins") {
+    if (!clientHubData.checkIns.length) { box.innerHTML = '<div style="padding:14px 0;text-align:center;">No weekly check-ins yet.</div>'; return; }
+    box.innerHTML = clientHubData.checkIns.map(function(ci) {
+      var p = ci.payload || {};
+      return (
+        '<div class="q-card" style="border-left:3px solid var(--status-green);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);font-size:11px;margin-bottom:6px;gap:8px;">' +
+            '<strong style="color:#fff;">📅 ' + escapeHtml(ci.submittedAt) + '</strong>' +
+            '<div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--status-green);">Weight: ' + escapeHtml(ci.weight || "—") + ' lbs</span>' +
+            '<button type="button" class="ctrl-btn" style="padding:2px 7px;font-size:10px;border-color:var(--status-red);color:#FCA5A5;" onclick="deleteClientHubCheckIn(\'' + escapeHtml(ci.id) + '\')">🗑️</button></div>' +
+          '</div>' +
+          '<div style="font-family:var(--font-mono);font-size:10px;color:var(--bp-bright);margin-bottom:6px;">Nut: ' + escapeHtml(p.nutritionRate || "—") + '/5 · Trn: ' + escapeHtml(p.trainingRate || "—") + '/5 · Sleep: ' + escapeHtml(p.sleepHours || "—") + 'h (' + escapeHtml(p.sleepRate || "—") + '/5) · Energy: ' + escapeHtml(p.energyRate || "—") + '/5</div>' +
+          (p.bigWin ? '<div style="margin-bottom:4px;"><strong style="color:#fff;">Win:</strong> ' + escapeHtml(p.bigWin) + '</div>' : '') +
+          (p.trainingBreakdownAns ? '<div style="margin-bottom:4px;"><strong style="color:#fff;">Training:</strong> ' + escapeHtml(p.trainingBreakdownAns) + '</div>' : '') +
+          (p.coachNotes ? '<div><strong style="color:#fff;">Notes:</strong> ' + escapeHtml(p.coachNotes) + '</div>' : '') +
+        '</div>'
+      );
+    }).join("");
+  } else if (clientHubTab === "logs") {
+    if (!clientHubData.gymLogs.length) { box.innerHTML = '<div style="padding:14px 0;text-align:center;">No lifts logged yet.</div>'; return; }
+    box.innerHTML = clientHubData.gymLogs.map(function(l) {
+      return (
+        '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--bg-elevated);border:1px solid var(--border-cad);border-radius:8px;margin-bottom:6px;">' +
+          '<div><strong style="color:#fff;font-size:12px;">' + escapeHtml(l.exerciseName) + '</strong><div style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);">' + escapeHtml(l.loggedAt) + ' · ' + escapeHtml(l.dayName) + '</div></div>' +
+          '<div style="text-align:right;font-family:var(--font-mono);font-size:11px;"><div style="color:var(--status-green);font-weight:700;">' + escapeHtml(l.topLoad || "—") + ' lbs × ' + escapeHtml(l.topReps || "—") + '</div>' +
+          (l.backLoad ? '<div style="color:var(--text-muted);font-size:10px;">Back-off: ' + escapeHtml(l.backLoad) + ' × ' + escapeHtml(l.backReps || "—") + '</div>' : '') + '</div>' +
+        '</div>'
+      );
+    }).join("");
+  } else if (clientHubTab === "charts") {
+    var weightPts = clientHubData.checkIns.slice().reverse().map(function(c) { return { val: parseFloat(c.weight), label: (c.submittedAt || "").slice(5, 10) }; }).filter(function(p) { return !isNaN(p.val) && p.val > 0; });
+    var exNames = [];
+    clientHubData.gymLogs.forEach(function(l) { if (l.exerciseName && exNames.indexOf(l.exerciseName) === -1) exNames.push(l.exerciseName); });
+    if (!selectedChartExercise || exNames.indexOf(selectedChartExercise) === -1) selectedChartExercise = exNames[0] || "";
+    var liftPts = clientHubData.gymLogs.filter(function(l) { return l.exerciseName === selectedChartExercise; }).slice().reverse().map(function(l) { return { val: parseFloat(String(l.topLoad || "").split("/")[0]), label: (l.loggedAt || "").slice(5, 10) }; }).filter(function(p) { return !isNaN(p.val) && p.val > 0; });
+    var exSelectHtml = exNames.length ? '<select onchange="selectedChartExercise=this.value;renderClientHubBody();" style="padding:5px 8px;font-size:12px;max-width:240px;">' + exNames.map(function(n) { return '<option value="' + escapeHtml(n) + '" ' + (n === selectedChartExercise ? "selected" : "") + '>' + escapeHtml(n) + '</option>'; }).join("") + '</select>' : '';
+    box.innerHTML =
+      '<div class="chart-box"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span class="mono-label" style="color:var(--status-green);">⚖️ CHECK-IN WEIGHT TREND (LBS)</span><span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);">' + weightPts.length + ' PTS</span></div>' + buildSvgLineChart(weightPts, "#10B981", " lb") + '</div>' +
+      '<div class="chart-box"><div style="display:flex;justify-content:space-between;margin-bottom:8px;gap:8px;flex-wrap:wrap;"><span class="mono-label" style="color:#38BDF8;">📈 TOP-SET LOAD PROGRESSION</span>' + exSelectHtml + '</div>' + buildSvgLineChart(liftPts, "#38BDF8", " lb") + '</div>';
+  } else {
+    // SIDE-BY-SIDE PHOTO COMPARISON
+    var withPhotos = clientHubData.checkIns.filter(function(c) {
+      var arr = (c.photoUrls && c.photoUrls.length) ? c.photoUrls : ((c.payload && c.payload.photoUrls) || []);
+      return arr.length > 0;
+    });
+    if (!withPhotos.length) {
+      box.innerHTML = '<div style="text-align:center;padding:20px 0;color:var(--text-muted);">No in-app check-in photos uploaded yet for ' + escapeHtml(activeAthlete.name) + '. Photos uploaded in the Weekly Check-In tab will appear here for side-by-side comparison.</div>';
+      return;
+    }
+    if (photoCompareLeftIdx >= withPhotos.length) photoCompareLeftIdx = withPhotos.length - 1;
+    if (photoCompareRightIdx >= withPhotos.length) photoCompareRightIdx = 0;
+
+    var opts = withPhotos.map(function(c, i) { return '<option value="' + i + '">' + escapeHtml(c.submittedAt.slice(0, 10)) + ' (' + escapeHtml(c.weight || "—") + ' lb)</option>'; }).join("");
+    function getPhotoUrl(ci, ang) {
+      var arr = (ci.photoUrls && ci.photoUrls.length) ? ci.photoUrls : ((ci.payload && ci.payload.photoUrls) || []);
+      var found = arr.find(function(x) { return x.angle === ang; }) || arr[0];
+      return found ? found.url : "";
+    }
+    var leftUrl = getPhotoUrl(withPhotos[photoCompareLeftIdx], photoCompareAngle);
+    var rightUrl = getPhotoUrl(withPhotos[photoCompareRightIdx], photoCompareAngle);
+
+    box.innerHTML =
+      '<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">' +
+        ["front", "back", "left", "right"].map(function(a) {
+          return '<button type="button" class="ctrl-btn ' + (photoCompareAngle === a ? "active" : "") + '" onclick="photoCompareAngle=\'' + a + '\';renderClientHubBody();">' + a.toUpperCase() + '</button>';
+        }).join("") +
+      '</div>' +
+      '<div class="compare-grid">' +
+        '<div class="compare-card"><select onchange="photoCompareLeftIdx=Number(this.value);renderClientHubBody();" style="padding:5px;font-size:11px;">' + opts.replace('value="' + photoCompareLeftIdx + '"', 'value="' + photoCompareLeftIdx + '" selected') + '</select>' +
+          (leftUrl ? '<img src="' + escapeHtml(leftUrl) + '" alt="Before">' : '<div style="padding:40px 0;">No photo</div>') + '</div>' +
+        '<div class="compare-card"><select onchange="photoCompareRightIdx=Number(this.value);renderClientHubBody();" style="padding:5px;font-size:11px;">' + opts.replace('value="' + photoCompareRightIdx + '"', 'value="' + photoCompareRightIdx + '" selected') + '</select>' +
+          (rightUrl ? '<img src="' + escapeHtml(rightUrl) + '" alt="After">' : '<div style="padding:40px 0;">No photo</div>') + '</div>' +
+      '</div>';
+  }
+}
