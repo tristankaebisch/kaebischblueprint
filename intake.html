@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B0F19" />
+  <title>KAEBISCH BLUEPRINT // NEW ATHLETE INTAKE</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<svg style="display:none;" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="kb-cad-subgrid" width="7.2" height="7.2" patternUnits="userSpaceOnUse"><path d="M 7.2 0 L 0 0 0 7.2" fill="none" stroke="#263154" stroke-width="0.65"/></pattern>
+    <g id="kb-architectural-logo">
+      <rect x="20" y="20" width="80" height="80" rx="15" fill="#11172B" stroke="#6370A8" stroke-width="2.4"/>
+      <rect x="24" y="24" width="72" height="72" rx="11" fill="url(#kb-cad-subgrid)" stroke="#3B4772" stroke-width="1"/>
+      <rect x="41" y="36" width="9.5" height="48" rx="4.75" fill="#FFFFFF"/>
+      <path d="M55 60 L80 40" stroke="#6E7BB4" stroke-width="9.5" stroke-linecap="round"/>
+      <path d="M55 60 L80 80" stroke="#6E7BB4" stroke-width="9.5" stroke-linecap="round"/>
+      <circle cx="55.5" cy="60" r="4.2" fill="#FFFFFF"/>
+    </g>
+  </defs>
+</svg>
+
+<main style="max-width:560px;margin:0 auto;padding:20px 14px 60px;">
+  <div class="hero-brand-card">
+    <div class="hero-brand-top" style="padding:20px 16px 16px;">
+      <svg width="74" height="74" viewBox="0 0 120 120" style="margin-bottom:8px;"><use href="#kb-architectural-logo"></use></svg>
+      <div class="brand-wordmark" style="font-size:20px;letter-spacing:0.1em;"><span class="w-white">KAEBISCH</span><span class="w-blue">BLUEPRINT</span></div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Complete your onboarding profile to unlock your Athlete Portal.</div>
+    </div>
+    <div class="hero-brand-bar">NEW ATHLETE ONBOARDING INTAKE</div>
+  </div>
+
+  <!-- INTAKE FORM -->
+  <div id="intake-form-card" class="card">
+    <div class="q-card">
+      <label class="q-title">Full Name *</label>
+      <input type="text" id="in-name" placeholder="e.g. Jordan Smith" autocomplete="name" />
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="q-card">
+        <label class="q-title">Choose a 4-Digit Portal PIN *</label>
+        <input type="text" id="in-pin" inputmode="numeric" maxlength="4" placeholder="e.g. 4821" />
+      </div>
+      <div class="q-card">
+        <label class="q-title">Primary Goal *</label>
+        <select id="in-goal">
+          <option value="cut">Fat Loss / Cut</option>
+          <option value="bulk" selected>Lean Hypertrophy (Bulk)</option>
+          <option value="maint">Maintenance / Recomp</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+      <div class="q-card">
+        <label class="q-title">Weight (lbs) *</label>
+        <input type="number" step="0.1" id="in-weight" placeholder="185" />
+      </div>
+      <div class="q-card">
+        <label class="q-title">Height</label>
+        <input type="text" id="in-height" placeholder="5'11&quot;" />
+      </div>
+      <div class="q-card">
+        <label class="q-title">Age</label>
+        <input type="number" id="in-age" placeholder="22" />
+      </div>
+    </div>
+
+    <div class="q-card">
+      <label class="q-title">Preferred Training Days per Week</label>
+      <select id="in-days">
+        <option value="3">3 Days / Week</option>
+        <option value="4">4 Days / Week</option>
+        <option value="5" selected>5 Days / Week</option>
+        <option value="6">6 Days / Week</option>
+      </select>
+    </div>
+
+    <div class="q-card">
+      <label class="q-title">Food Allergies, Dislikes, or Dietary Restrictions</label>
+      <textarea id="in-allergies" rows="2" placeholder="e.g. Allergic to shellfish, no dairy, prefer chicken & rice..."></textarea>
+    </div>
+
+    <div class="q-card">
+      <label class="q-title">Current Injuries or Joint Limitations</label>
+      <textarea id="in-injuries" rows="2" placeholder="e.g. Left shoulder impingement on flat bench, or None"></textarea>
+    </div>
+
+    <div class="q-card">
+      <label class="q-title">Gym Equipment Access & Additional Notes</label>
+      <textarea id="in-notes" rows="2" placeholder="Commercial gym or home gym? Any timeline/target date?"></textarea>
+    </div>
+
+    <div id="intake-error" style="color:var(--status-red);font-family:var(--font-mono);font-size:11px;min-height:16px;margin-bottom:8px;text-align:center;"></div>
+    <button type="button" id="intake-submit-btn" class="btn-primary" onclick="submitAthleteIntake()">CREATE MY ATHLETE PORTAL →</button>
+  </div>
+
+  <!-- SUCCESS SCREEN -->
+  <div id="intake-success-card" class="card" style="display:none;text-align:center;border-color:var(--status-green);">
+    <div style="font-size:36px;margin-bottom:6px;">✅</div>
+    <div class="mono-label" style="color:var(--status-green);font-size:13px;">PROFILE CREATED & SYNCED TO COACH</div>
+    <div style="font-size:13px;color:var(--text-muted);margin:8px 0 14px;">Save your login credentials below. Coach Tristan is building your custom split and meal plan now.</div>
+
+    <div class="q-card" style="text-align:left;font-family:var(--font-mono);font-size:12px;">
+      <div style="margin-bottom:6px;">ATHLETE: <strong id="suc-name" style="color:#fff;">—</strong></div>
+      <div style="margin-bottom:6px;">PORTAL PIN: <strong id="suc-pin" style="color:var(--status-yellow);font-size:15px;">—</strong></div>
+      <div style="margin-bottom:6px;">PHASE: <strong id="suc-phase" style="color:var(--bp-bright);">—</strong></div>
+      <div>STARTING MACROS: <strong id="suc-macros" style="color:var(--status-green);">—</strong></div>
+    </div>
+
+    <a href="portal.html" class="btn-primary" style="display:block;text-decoration:none;margin-bottom:10px;">OPEN ATHLETE PORTAL →</a>
+    <a id="suc-wa-link" href="https://wa.me/16085015750" target="_blank" class="btn-whatsapp">💬 MESSAGE COACH TRISTAN ON WHATSAPP →</a>
+  </div>
+</main>
+
+<script>
+const SUPABASE_URL = "https://ttbcqftjreyauodvrtsg.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_yzaiDZZdppLF2De2lKw1sQ_sykbHzLI";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+async function submitAthleteIntake() {
+  var name = document.getElementById("in-name").value.trim();
+  var pin = document.getElementById("in-pin").value.replace(/\D/g, "");
+  var weight = parseFloat(document.getElementById("in-weight").value) || 0;
+  var errEl = document.getElementById("intake-error");
+  var btn = document.getElementById("intake-submit-btn");
+
+  if (!name) { errEl.textContent = "Please enter your full name."; return; }
+  if (pin.length !== 4) { errEl.textContent = "Please choose a 4-digit numeric PIN."; return; }
+  if (weight < 60) { errEl.textContent = "Please enter your current weight in lbs."; return; }
+
+  errEl.textContent = "";
+  btn.textContent = "CREATING PROFILE...";
+  btn.disabled = true;
+
+  try {
+    var r = await sb.rpc("kb_submit_intake", {
+      p_name: name,
+      p_pin: pin,
+      p_goal: document.getElementById("in-goal").value,
+      p_weight: weight,
+      p_height: document.getElementById("in-height").value.trim(),
+      p_age: parseInt(document.getElementById("in-age").value, 10) || 0,
+      p_days_per_week: parseInt(document.getElementById("in-days").value, 10) || 4,
+      p_allergies: document.getElementById("in-allergies").value.trim(),
+      p_injuries: document.getElementById("in-injuries").value.trim(),
+      p_notes: document.getElementById("in-notes").value.trim()
+    });
+
+    if (r.error) throw r.error;
+    var res = r.data;
+    if (!res || !res.success) {
+      errEl.textContent = (res && res.message) ? res.message : "Could not submit intake.";
+      btn.textContent = "CREATE MY ATHLETE PORTAL →";
+      btn.disabled = false;
+      return;
+    }
+
+    document.getElementById("intake-form-card").style.display = "none";
+    document.getElementById("intake-success-card").style.display = "block";
+    document.getElementById("suc-name").textContent = res.name;
+    document.getElementById("suc-pin").textContent = res.pin;
+    document.getElementById("suc-phase").textContent = res.phase;
+    document.getElementById("suc-macros").textContent =
+      res.macros.p + "g P · " + res.macros.c + "g C · " + res.macros.f + "g F (" + res.macros.cal + " kcal)";
+
+    var waText = encodeURIComponent(
+      "Hey Coach Tristan! I just submitted my Kaebisch Blueprint intake form.\n" +
+      "Name: " + res.name + " | Goal: " + res.phase + " | Start Weight: " + weight + " lbs.\nReady to get started!"
+    );
+    document.getElementById("suc-wa-link").href = "https://wa.me/16085015750?text=" + waText;
+  } catch (err) {
+    console.error(err);
+    errEl.textContent = "Network error — please try again.";
+    btn.textContent = "CREATE MY ATHLETE PORTAL →";
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
