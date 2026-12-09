@@ -8,80 +8,209 @@ let photoCompareLeftIdx = 0;
 let photoCompareRightIdx = 0;
 let photoCompareAngle = "front";
 let coachTemplatesCache = [];
+let activeAdminIndex = 0;
+let directorySearchQuery = "";
+let directoryFilterMode = "all";
 
 // ==========================================
-// MASTER ROSTER & CLIENT SWITCHER
+// CLIENT METRICS, DIRECTORY & COACH TOOLS
 // ==========================================
+function getClientRosterMetrics(c) {
+  var rows = c.dailyTracker || [];
+  var weights = rows.map(function(r) { return parseFloat(r.weight); }).filter(function(v) { return !isNaN(v); });
+  var stepsArr = rows.map(function(r) { return parseInt(r.steps, 10); }).filter(function(v) { return !isNaN(v) && v > 0; });
+  var avgW = weights.length ? ((weights.reduce(function(a, b) { return a + b; }, 0) / weights.length).toFixed(1) + " lbs") : "No weigh-ins";
+  var avgSteps = stepsArr.length ? Math.round(stepsArr.reduce(function(a, b) { return a + b; }, 0) / stepsArr.length) : 0;
+
+  var isPending = !c.lastCheckIn || c.lastCheckIn === "Pending" || c.lastCheckIn === "Never";
+  var flags = [];
+  if (isPending) flags.push("Check-In Pending");
+  if (weights.length < 3) flags.push(weights.length + "/7 Weigh-Ins");
+  if (avgSteps > 0 && avgSteps < (Number(c.targetSteps) || 10000) * 0.85) flags.push("Steps Low");
+
+  return {
+    avgW: avgW,
+    weightsCount: weights.length,
+    avgSteps: avgSteps,
+    isPending: isPending,
+    flags: flags,
+    needsAttention: flags.length > 0
+  };
+}
+
+function updateCoachTopBarUI(idx) {
+  var c = adminMasterRoster[idx];
+  if (!c) return;
+  var m = getClientRosterMetrics(c);
+  var nameEl = document.getElementById("coach-active-client-name");
+  var subEl = document.getElementById("coach-active-client-sub");
+  var dotEl = document.getElementById("coach-active-dot");
+
+  if (nameEl) nameEl.textContent = c.name + " (" + adminMasterRoster.length + ")";
+  if (subEl) subEl.textContent = (c.phase || "Active Block") + " · PIN " + (c.pin || "—");
+  if (dotEl) {
+    dotEl.className = "status-dot " + (m.isPending ? "red" : (m.needsAttention ? "yellow" : "green"));
+  }
+}
+
 function activateCoachAdminPortal(rosterList) {
   adminMasterRoster = rosterList || [];
   if (!adminMasterRoster.length) return;
   isCoachAdminMode = true;
+  activeAdminIndex = 0;
 
-  document.getElementById("coach-admin-bar").style.display = "block";
-  document.getElementById("admin-roster-overview").style.display = "block";
+  var bar = document.getElementById("coach-admin-bar");
+  if (bar) bar.style.display = "block";
+  var oldOverview = document.getElementById("admin-roster-overview");
+  if (oldOverview) oldOverview.style.display = "none";
 
   var sel = document.getElementById("admin-client-select");
-  sel.innerHTML = adminMasterRoster.map(function(c, idx) {
-    return '<option value="' + idx + '">' + escapeHtml(c.name) + ' (PIN: ' + escapeHtml(c.pin || "—") + ')</option>';
-  }).join("");
+  if (sel) {
+    sel.innerHTML = adminMasterRoster.map(function(c, idx) {
+      return '<option value="' + idx + '">' + escapeHtml(c.name) + ' (PIN: ' + escapeHtml(c.pin || "—") + ')</option>';
+    }).join("");
+  }
 
-  renderAdminRosterCards(0);
+  updateCoachTopBarUI(0);
   openPortalFor(adminMasterRoster[0], adminMasterRoster[0].pin);
 }
 
-function renderAdminRosterCards(activeIdx) {
-  var box = document.getElementById("admin-roster-cards");
-  if (!box) return;
-  box.innerHTML = adminMasterRoster.map(function(c, idx) {
-    var rows = c.dailyTracker || [];
-    var weights = rows.map(function(r) { return parseFloat(r.weight); }).filter(function(v) { return !isNaN(v); });
-    var stepsArr = rows.map(function(r) { return parseInt(r.steps, 10); }).filter(function(v) { return !isNaN(v) && v > 0; });
-    var avgW = weights.length ? ((weights.reduce(function(a, b) { return a + b; }, 0) / weights.length).toFixed(1) + " lbs") : "No weigh-ins";
-    var avgSteps = stepsArr.length ? Math.round(stepsArr.reduce(function(a, b) { return a + b; }, 0) / stepsArr.length) : 0;
+function openClientDirectorySheet() {
+  var sheet = document.getElementById("client-directory-sheet");
+  if (!sheet) return;
+  renderClientDirectory();
+  sheet.classList.add("open");
+}
 
-    // Automated Red-Flag Detection
-    var flags = [];
-    if (!c.lastCheckIn || c.lastCheckIn === "Pending" || c.lastCheckIn === "Never") flags.push("⚠️ CHECK-IN PENDING");
-    if (weights.length < 3) flags.push("⚖️ " + weights.length + "/7 WEIGH-INS");
-    if (avgSteps > 0 && avgSteps < (Number(c.targetSteps) || 10000) * 0.85) flags.push("👟 STEPS LOW");
+function closeClientDirectorySheet() {
+  var sheet = document.getElementById("client-directory-sheet");
+  if (sheet) sheet.classList.remove("open");
+}
 
-    var isSelected = idx === activeIdx;
-    var flagClass = (!isSelected && flags.length) ? " roster-card-flagged" : "";
-    var flagsHtml = flags.length
-      ? '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;">' + flags.map(function(f) { return '<span class="red-flag-pill">' + f + '</span>'; }).join("") + '</div>'
-      : '<div style="margin-top:7px;font-family:var(--font-mono);font-size:9px;color:var(--status-green);font-weight:800;">✅ ON TRACK</div>';
+function setDirectorySearch(val) {
+  directorySearchQuery = String(val || "").trim().toLowerCase();
+  renderClientDirectory();
+}
+
+function setDirectoryFilter(mode) {
+  directoryFilterMode = mode || "all";
+  ["all", "attention", "pending", "ontrack"].forEach(function(k) {
+    var btn = document.getElementById("dir-pill-" + k);
+    if (btn) btn.classList.toggle("active", k === directoryFilterMode);
+  });
+  renderClientDirectory();
+}
+
+function renderClientDirectory() {
+  var listEl = document.getElementById("dir-client-list");
+  if (!listEl) return;
+
+  var enriched = adminMasterRoster.map(function(c, idx) {
+    return { client: c, idx: idx, m: getClientRosterMetrics(c) };
+  });
+
+  var counts = {
+    all: enriched.length,
+    attention: enriched.filter(function(x) { return x.m.needsAttention; }).length,
+    pending: enriched.filter(function(x) { return x.m.isPending; }).length,
+    ontrack: enriched.filter(function(x) { return !x.m.needsAttention; }).length
+  };
+
+  Object.keys(counts).forEach(function(k) {
+    var el = document.getElementById("dir-count-" + k);
+    if (el) el.textContent = counts[k];
+  });
+
+  var filtered = enriched.filter(function(item) {
+    if (directoryFilterMode === "attention" && !item.m.needsAttention) return false;
+    if (directoryFilterMode === "pending" && !item.m.isPending) return false;
+    if (directoryFilterMode === "ontrack" && item.m.needsAttention) return false;
+
+    if (directorySearchQuery) {
+      var hay = [item.client.name, item.client.phase, item.client.pin].join(" ").toLowerCase();
+      if (hay.indexOf(directorySearchQuery) === -1) return false;
+    }
+    return true;
+  });
+
+  filtered.sort(function(a, b) {
+    if (a.m.flags.length !== b.m.flags.length) return b.m.flags.length - a.m.flags.length;
+    return String(a.client.name || "").localeCompare(String(b.client.name || ""));
+  });
+
+  if (!filtered.length) {
+    listEl.innerHTML = '<div style="text-align:center;padding:24px 0;color:var(--text-muted);font-family:var(--font-mono);font-size:11px;">No athletes match this filter.</div>';
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(function(item) {
+    var c = item.client;
+    var m = item.m;
+    var isSelected = item.idx === activeAdminIndex;
+    var dotClass = m.isPending ? "red" : (m.needsAttention ? "yellow" : "green");
+    var badgeHtml = m.flags.length
+      ? '<span class="dir-tag warn">' + escapeHtml(m.flags[0]) + (m.flags.length > 1 ? " +" + (m.flags.length - 1) : "") + '</span>'
+      : '<span class="dir-tag ok">On Track</span>';
 
     return (
-      '<div class="' + flagClass + '" onclick="switchAdminActiveClient(' + idx + ')" style="background:' + (isSelected ? 'rgba(83,88,145,0.32)' : 'var(--bg-card)') + ';border:1px solid ' + (isSelected ? 'var(--status-yellow)' : 'var(--border-cad)') + ';border-radius:10px;padding:10px 12px;cursor:pointer;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-          '<strong style="font-family:var(--font-display);font-size:13px;color:#fff;">' + escapeHtml(c.name) + '</strong>' +
-          '<span style="font-family:var(--font-mono);font-size:10px;color:var(--status-yellow);">PIN: ' + escapeHtml(c.pin || "—") + '</span>' +
+      '<div class="dir-row ' + (isSelected ? "active" : "") + '" onclick="switchAdminActiveClient(' + item.idx + ')">' +
+        '<div class="dir-row-main">' +
+          '<div class="dir-row-top">' +
+            '<span class="status-dot ' + dotClass + '"></span>' +
+            '<span class="dir-row-name">' + escapeHtml(c.name) + '</span>' +
+          '</div>' +
+          '<div class="dir-row-meta">' + escapeHtml(c.phase || "Active Block") + ' · ' + c.targetProtein + 'P/' + c.targetCarbs + 'C/' + c.targetFats + 'F · PIN ' + escapeHtml(c.pin || "—") + '</div>' +
         '</div>' +
-        '<div style="font-size:11px;color:var(--bp-bright);font-family:var(--font-mono);margin:2px 0 6px;">' + escapeHtml(c.phase || "Lean Hypertrophy") + '</div>' +
-        '<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);display:flex;justify-content:space-between;">' +
-          '<span>Macros: <strong style="color:#fff;">' + c.targetProtein + 'P/' + c.targetCarbs + 'C/' + c.targetFats + 'F</strong></span>' +
-          '<span>Avg Wt: <strong style="color:var(--status-green);">' + avgW + '</strong></span>' +
+        '<div class="dir-row-right">' +
+          '<div style="color:#fff;font-weight:700;">' + escapeHtml(m.avgW) + '</div>' +
+          badgeHtml +
         '</div>' +
-        '<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-top:4px;">Last Check-In: <span style="color:#fff;">' + escapeHtml(c.lastCheckIn || "Pending") + '</span></div>' +
-        flagsHtml +
       '</div>'
     );
   }).join("");
+}
+
+function openCoachToolsSheet() {
+  var sheet = document.getElementById("coach-tools-sheet");
+  if (!sheet) return;
+  var sub = document.getElementById("ctools-active-name");
+  if (sub && activeAthlete) sub.textContent = "Editing: " + activeAthlete.name;
+  sheet.classList.add("open");
+}
+
+function closeCoachToolsSheet() {
+  var sheet = document.getElementById("coach-tools-sheet");
+  if (sheet) sheet.classList.remove("open");
+}
+
+function runCoachTool(fn) {
+  closeCoachToolsSheet();
+  if (typeof fn === "function") fn();
+}
+
+function renderAdminRosterCards(activeIdx) {
+  activeAdminIndex = activeIdx || 0;
+  updateCoachTopBarUI(activeAdminIndex);
+  renderClientDirectory();
 }
 
 function switchAdminActiveClient(idxVal) {
   var idx = parseInt(idxVal, 10) || 0;
   var targetClient = adminMasterRoster[idx];
   if (!targetClient) return;
-  document.getElementById("admin-client-select").value = idx;
-  renderAdminRosterCards(idx);
+  activeAdminIndex = idx;
+
+  var sel = document.getElementById("admin-client-select");
+  if (sel) sel.value = idx;
+
+  updateCoachTopBarUI(idx);
+  closeClientDirectorySheet();
   openPortalFor(targetClient, targetClient.pin);
-  triggerSaveToast("👑 Viewing: " + targetClient.name);
+  triggerSaveToast("Viewing: " + targetClient.name);
 }
 
 function toggleAdminRosterGrid() {
-  var g = document.getElementById("admin-roster-overview");
-  if (g) g.style.display = (g.style.display === "none") ? "block" : "none";
+  openClientDirectorySheet();
 }
 
 // ==========================================
@@ -794,7 +923,6 @@ function renderClientHubBody() {
       '<div class="chart-box"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span class="mono-label" style="color:var(--status-green);">⚖️ CHECK-IN WEIGHT TREND (LBS)</span><span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);">' + weightPts.length + ' PTS</span></div>' + buildSvgLineChart(weightPts, "#10B981", " lb") + '</div>' +
       '<div class="chart-box"><div style="display:flex;justify-content:space-between;margin-bottom:8px;gap:8px;flex-wrap:wrap;"><span class="mono-label" style="color:#38BDF8;">📈 TOP-SET LOAD PROGRESSION</span>' + exSelectHtml + '</div>' + buildSvgLineChart(liftPts, "#38BDF8", " lb") + '</div>';
   } else {
-    // SIDE-BY-SIDE PHOTO COMPARISON
     var withPhotos = clientHubData.checkIns.filter(function(c) {
       var arr = (c.photoUrls && c.photoUrls.length) ? c.photoUrls : ((c.payload && c.payload.photoUrls) || []);
       return arr.length > 0;
