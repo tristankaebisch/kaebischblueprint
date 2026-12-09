@@ -220,16 +220,41 @@ function renderWorkoutSplit() {
   /rest\s*&\s*neural\s*recovery/i.test(String((dayObj && dayObj.day) || ""));
 
 if (isRestDay) {
+  var athleteSteps =
+    (activeAthlete && (activeAthlete.targetSteps || activeAthlete.target_steps)) || "";
+  var athleteWater =
+    (activeAthlete && (activeAthlete.waterTarget || activeAthlete.water_target)) || "";
+
+  var protocolFocus =
+    (dayObj.protocolFocus || dayObj.protocol_focus || "Complete CNS Recovery").trim();
+  var dailySteps =
+    (dayObj.dailySteps || dayObj.daily_steps || (athleteSteps ? athleteSteps + " Steps" : "10,000 Steps")).toString().trim();
+  var cardioSession =
+    (dayObj.cardioSession || dayObj.cardio_session || dayObj.cardio || "200 kcal (if scheduled)").toString().trim();
+  var baselineHydration =
+    (dayObj.baselineHydration || dayObj.baseline_hydration || dayObj.hydration || athleteWater || "128 - 200 oz").toString().trim();
+  var sleepTarget =
+    (dayObj.sleepTarget || dayObj.sleep_target || "8.0+ Hours").toString().trim();
+  var restSplit =
+    (dayObj.restDayNutritionSplit || dayObj.rest_day_nutrition_split || dayObj.restSplit || "Rest Day Split").toString().trim();
+  var recoveryNotes =
+    (dayObj.notes || dayObj.coachingDirectives || dayObj.coaching_directives || "Zero resistance training. Prioritize muscular glycogen replenishment, gastrointestinal rest, and tissue repair.").toString().trim();
+
   return (
     '<div class="card" style="border-left:4px solid var(--bp-primary);">' +
-    '<div class="card-header"><span class="mono-label">' + escapeHtml(dayObj.day) + '</span></div>' +
-    '<div style="font-size:12px;color:var(--text-muted);line-height:1.55;">' +
-    '<strong style="color:#fff;">' + escapeHtml(dayObj.protocolFocus || "Complete CNS Recovery") + ':</strong> ' +
-    escapeHtml(dayObj.dailySteps || "8,500 Steps") + ' · Cardio: ' + escapeHtml(dayObj.cardioSession || "200 kcal (if scheduled)") +
-    ' · Water: ' + escapeHtml(dayObj.hydration || "128 - 200 oz") + ' · Sleep: ' + escapeHtml(dayObj.sleepTarget || "8.0+ Hours") +
-    (dayObj.restDayNutritionSplit ? ' · Split: ' + escapeHtml(dayObj.restDayNutritionSplit) : '') +
-    '<div style="margin-top:4px;">' + escapeHtml(dayObj.notes || "Zero resistance training; prioritize glycogen replenishment.") + '</div>' +
-    '</div>' +
+      '<div class="card-header"><span class="mono-label">' + escapeHtml(dayObj.day) + '</span></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;font-size:12px;margin-bottom:10px;">' +
+        '<div><div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;">Protocol Focus</div><div style="color:#fff;font-weight:600;">' + escapeHtml(protocolFocus) + '</div></div>' +
+        '<div><div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;">Daily Steps</div><div style="color:#fff;font-weight:600;">' + escapeHtml(dailySteps) + '</div></div>' +
+        '<div><div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;">Cardio Session</div><div style="color:#fff;font-weight:600;">' + escapeHtml(cardioSession) + '</div></div>' +
+        '<div><div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;">Baseline Hydration</div><div style="color:#fff;font-weight:600;">' + escapeHtml(baselineHydration) + '</div></div>' +
+        '<div><div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;">Sleep Target</div><div style="color:#fff;font-weight:600;">' + escapeHtml(sleepTarget) + '</div></div>' +
+        '<div><div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;">Rest Day Nutrition Split</div><div style="color:#fff;font-weight:600;">' + escapeHtml(restSplit) + '</div></div>' +
+      '</div>' +
+      '<div style="font-size:12px;color:var(--text-muted);line-height:1.5;border-top:1px solid rgba(255,255,255,0.08);padding-top:8px;">' +
+        '<div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;margin-bottom:2px;">Coaching Directives &amp; CNS Recovery Notes</div>' +
+        '<div style="color:#e5e7eb;">' + escapeHtml(recoveryNotes) + '</div>' +
+      '</div>' +
     '</div>'
   );
 }
