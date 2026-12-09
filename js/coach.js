@@ -286,148 +286,30 @@ function addCoachMealBlock() {
   coachEditMeals.push({ title: "MEAL " + (coachEditMeals.length + 1), items: [{ rowIdx: Date.now(), cat: "protein", food: "", grams: 150, unit: "g" }] });
   renderCoachMealsEditor();
 }
+
 function addCoachMealItem(mIdx) {
   coachEditMeals[mIdx].items = coachEditMeals[mIdx].items || [];
   coachEditMeals[mIdx].items.push({ rowIdx: Date.now() + mIdx, cat: "carb", food: "", grams: 100, unit: "g" });
   renderCoachMealsEditor();
 }
+
 function saveCoachMealsEditor() {
   var btn = document.getElementById("cm-save-btn");
   btn.textContent = "SAVING..."; btn.disabled = true;
   callBlueprintBackend("saveClientPlans", { authPin: sessionPinToken, clientName: activeAthlete.name, meals: coachEditMeals }, function(res) {
     btn.textContent = "SAVE MEAL PLAN"; btn.disabled = false;
-    if (res && res.success) { activeAthlete.meals = coachEditMeals; renderMeals(); document.getElementById("coach-meals-modal").classList.remove("open"); triggerSaveToast("✓ Meal Plan Saved!"); }
-  });
-}
-
-// ==========================================
-// SUPPLEMENT EDITOR
-// ==========================================
-var KB_ALL_SUPPS_CATALOG = [
-  {
-    title: "SECTION 1: DAILY HEALTH & MICRONUTRIENTS",
-    items: [
-      { name: "Vitamin D3 (5,000 IU)", timing: "Morning (AM) w/ Meal", purpose: "Immune function, bone density, calcium transport & hormonal baseline" },
-      { name: "Life Extension Two-Per-Day", timing: "Morning (AM) w/ Meal", purpose: "Comprehensive methylated B-vitamin & micronutrient foundation" },
-      { name: "Omega-3 Fish Oil", timing: "Split (2 AM / 2 PM) w/ Meals", purpose: "Cardiovascular health, triglyceride reduction, joint lubrication & inflammation" },
-      { name: "Liposomal or Buffered Vitamin C (500mg)", timing: "500mg AM / 500mg PM", purpose: "Adrenal support & antioxidant defense" },
-      { name: "Chelated Zinc Picolinate", timing: "With Meal 2 or Meal 3", purpose: "Testosterone support, thyroid conversion & immune resilience" },
-      { name: "Boron Glycinate (6-9mg)", timing: "Morning (AM) w/ Meal", purpose: "Lowers SHBG to optimize free testosterone & bone mineral density" },
-      { name: "Curcumin Phytosome", timing: "With Meal 1 & Meal 3", purpose: "Potent systemic & joint anti-inflammatory (use outside training window)" },
-      { name: "Cissus Quadrangularis", timing: "Morning (AM) w/ Meal", purpose: "Tendon, ligament & connective tissue recovery under heavy loads" }
-    ]
-  },
-  {
-    title: "SECTION 2: ORGAN, LIPID & RENAL SUPPORT",
-    items: [
-      { name: "Citrus Bergamot (500-1,000mg)", timing: "Morning (AM) & Evening (PM) w/ Meals", purpose: "Optimizes HDL/LDL cholesterol ratio, apoB & endothelial health" },
-      { name: "Ubiquinol CoQ10 (100-200mg)", timing: "Morning (AM) w/ Fat-Containing Meal", purpose: "Mitochondrial ATP production & myocardial/cardiac output" },
-      { name: "Astragalus Root Extract", timing: "Split (1g AM / 1g PM)", purpose: "Renal filtration support (improves eGFR & lowers serum creatinine)" },
-      { name: "N-Acetyl Cysteine (NAC) (600-1,200mg)", timing: "600mg (AM) Fasted or w/ Meal", purpose: "Glutathione precursor for hepatic/liver detoxification & lung health" },
-      { name: "TUDCA - Tauroursodeoxycholic Acid", timing: "With Meal 2 or Meal 3", purpose: "Bile flow optimization, liver enzyme reduction & hepatic cell protection" },
-      { name: "Nattokinase (4,000-8,000 FU)", timing: "Fasted AM or Before Bed", purpose: "Fibrinolytic blood viscosity support, hematocrit & blood pressure control" },
-      { name: "Red Yeast Rice (1,200-2,400mg)", timing: "Evening (PM) w/ Meal", purpose: "Additional lipid & LDL-C lowering support (pair with CoQ10)" },
-      { name: "Hawthorn Berry / Celery Seed Extract", timing: "Morning (AM)", purpose: "Endothelial vasodilation & resting blood pressure management" }
-    ]
-  },
-  {
-    title: "SECTION 3: FASTED AM GUT ELIXIR & DIGESTION",
-    items: [
-      { name: "Pure Organic Aloe Vera Juice (1-2 oz)", timing: "Fasted AM (15-30 min Pre-Meal 1)", purpose: "Soothes gastric mucosal barrier & reduces upper GI irritation" },
-      { name: "L-Glutamine Powder (5-10g)", timing: "Fasted AM in 24-32 oz Water", purpose: "Primary fuel for intestinal enterocytes & tight-junction gut integrity" },
-      { name: "Zinc Carnosine (75mg)", timing: "Fasted AM", purpose: "Repairs gastric lining & prevents bloating during high-food phases" },
-      { name: "Digestive Enzymes (Protease, Lipase, Amylase)", timing: "With Largest Meals (Meals 2-4)", purpose: "Accelerates macronutrient breakdown & eliminates post-meal distension" },
-      { name: "Organic Apple Cider Vinegar (1 tbsp in water)", timing: "Fasted AM & Before High-Carb Meals", purpose: "Stimulates endogenous stomach acid (HCl) & improves insulin sensitivity" },
-      { name: "Betaine HCl + Pepsin", timing: "Mid-Meal w/ High-Protein Meals", purpose: "Supports gastric acidity for complete protein proteolysis" },
-      { name: "Probiotic / Saccharomyces Boulardii", timing: "Morning (AM) w/ Meal 1", purpose: "Supports healthier bowel motility & gut-immune axis" },
-      { name: "Psyllium Husk Fiber Powder", timing: "Evening (PM) w/ 16oz Water", purpose: "Supports regularity, satiety & LDL cholesterol binding" }
-    ]
-  },
-  {
-    title: "SECTION 4: PRE / INTRA-WORKOUT PERFORMANCE",
-    items: [
-      { name: "Pure L-Citrulline (6-8g)", timing: "20-30 min Pre-Workout", purpose: "Maximal nitric oxide vasodilation, nutrient delivery & cell volumization" },
-      { name: "L-Tyrosine (1.5-2g)", timing: "20-30 min Pre-Workout", purpose: "Dopamine/acetylcholine synthesis for laser neural mind-muscle focus" },
-      { name: "Redmond Real Salt / Electrolytes", timing: "20-30 min Pre-Workout", purpose: "Intracellular plasma volume expansion, pump retention & cramp prevention" },
-      { name: "Creatine Monohydrate (5g)", timing: "Post-Workout or Daily AM", purpose: "Saturates intramuscular phosphocreatine stores for ATP resynthesis" },
-      { name: "Full-Spectrum EAAs (10-15g)", timing: "Sip Intra-Workout", purpose: "Stimulates MPS, spares glycogen & blunts intra-session cortisol" },
-      { name: "Liquid Glycerol / HydroMax", timing: "30 min Pre-Workout", purpose: "Hyper-hydrates muscle bellies for skin-splitting pumps & leverage" },
-      { name: "Alpha-GPC (300-600mg) + Huperzine A (100-200mcg)", timing: "20-30 min Pre-Workout", purpose: "Enhances cholinergic drive & motor-unit recruitment on heavy top sets" },
-      { name: "L-Carnitine L-Tartrate (3-4g)", timing: "Pre-Workout / Fasted Cardio", purpose: "Supports androgen receptor density & mitochondrial fatty-acid oxidation" }
-    ]
-  },
-  {
-    title: "SECTION 5: GDA, SLEEP & RECOVERY",
-    items: [
-      { name: "Magnesium Bisglycinate (400mg)", timing: "Evening (PM) 60 min Before Bed", purpose: "Parasympathetic nervous system down-regulation, muscle relaxation & sleep" },
-      { name: "Ashwagandha KSM-66 (600mg)", timing: "Evening (PM) w/ Meal", purpose: "Blunts evening serum cortisol & accelerates sympathetic CNS recovery" },
-      { name: "Berberine HCl (500mg)", timing: "15 min Before 2 High-Carb Meals", purpose: "AMPK activation & GLUT4 glucose partitioning into skeletal muscle" },
-      { name: "L-Theanine (200-400mg)", timing: "30-45 min Before Bed", purpose: "Alpha-wave brain relaxation, core body temp drop & deep slow-wave sleep" },
-      { name: "Extended-Release Melatonin (1-3mg)", timing: "30 min Before Bed", purpose: "Circadian rhythm entrainment & sleep onset latency reduction" }
-    ]
-  }
-];
-function addCatalogSuppToEditor() {
-  var sel = document.getElementById("kb-supp-quick-select");
-  if (!sel) return;
-  var parts = sel.value.split("||");
-  var secTitle = parts[0] || "SECTION 1: DAILY HEALTH & MICRONUTRIENTS";
-  var name = parts[1] || "";
-  var timing = parts[2] || "";
-  var purpose = parts[3] || "";
-  if (!name) return;
-
-  var targetSec = null;
-  for (var i = 0; i < coachEditSupps.length; i++) {
-    if ((coachEditSupps[i].title || "").trim().toLowerCase() === secTitle.trim().toLowerCase()) {
-      targetSec = coachEditSupps[i];
-      break;
+    if (res && res.success) {
+      activeAthlete.meals = coachEditMeals;
+      renderMeals();
+      document.getElementById("coach-meals-modal").classList.remove("open");
+      triggerSaveToast("✓ Meal Plan Saved!");
     }
-  }
-  if (!targetSec) {
-    targetSec = { title: secTitle, items: [] };
-    coachEditSupps.push(targetSec);
-  }
-  if (!Array.isArray(targetSec.items)) targetSec.items = [];
-  targetSec.items.push({ name: name, timing: timing, purpose: purpose });
-  renderCoachSuppsEditor();
-}
-
-function renderSuppQuickAddBar() {
-  var box = document.getElementById("cs-sections-list");
-  if (!box || !box.parentElement) return;
-  var barId = "kb-supp-quick-bar";
-  var existingBar = document.getElementById(barId);
-  if (existingBar) existingBar.remove();
-
-  var catalog = (typeof KB_ALL_SUPPS_CATALOG !== "undefined" && Array.isArray(KB_ALL_SUPPS_CATALOG))
-    ? KB_ALL_SUPPS_CATALOG
-    : [];
-
-  var optionsHtml = ['<option value="">+ Quick-add from 27-Supplement Protocol...</option>'];
-  catalog.forEach(function(sec) {
-    (sec.items || []).forEach(function(it) {
-      var val = [sec.title || "", it.name || "", it.timing || "", it.purpose || ""].join("||");
-      optionsHtml.push(
-        '<option value="' + escapeHtml(val) + '">' +
-          escapeHtml(it.name) + ' (' + escapeHtml(it.timing) + ')' +
-        '</option>'
-      );
-    });
   });
-
-  var bar = document.createElement("div");
-  bar.id = barId;
-  bar.style.cssText = "display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap;";
-  bar.innerHTML =
-    '<select id="kb-supp-quick-select" style="flex:1;min-width:200px;padding:7px 8px;font-size:12px;">' +
-      optionsHtml.join("") +
-    '</select>' +
-    '<button type="button" class="ctrl-btn" onclick="addCatalogSuppToEditor()" style="padding:7px 12px;font-size:11px;color:var(--status-green);border-color:var(--status-green);">+ ADD</button>';
-
-  box.parentElement.insertBefore(bar, box);
 }
 
+// ==========================================
+// SUPPLEMENT EDITOR (FULL PROTOCOL CATALOG)
+// ==========================================
 var KB_ALL_SUPPS_CATALOG = [
   {
     title: "SECTION 1: DAILY HEALTH & MICRONUTRIENTS",
@@ -503,9 +385,7 @@ function addCatalogSuppToEditor() {
   var purpose = (parts[3] || "").trim();
   if (!name) return;
 
-  if (!Array.isArray(coachEditSupps)) {
-    coachEditSupps = [];
-  }
+  if (!Array.isArray(coachEditSupps)) coachEditSupps = [];
 
   var targetSec = null;
   for (var i = 0; i < coachEditSupps.length; i++) {
@@ -518,11 +398,15 @@ function addCatalogSuppToEditor() {
     targetSec = { title: secTitle, items: [] };
     coachEditSupps.push(targetSec);
   }
-  if (!Array.isArray(targetSec.items)) {
-    targetSec.items = [];
-  }
+  if (!Array.isArray(targetSec.items)) targetSec.items = [];
 
   targetSec.items.push({ name: name, timing: timing, purpose: purpose });
+  renderCoachSuppsEditor();
+}
+
+function loadAllCatalogSuppsToEditor() {
+  if (!confirm("Load the full supplement catalog into this editor? You can remove any items you don't want before saving.")) return;
+  coachEditSupps = JSON.parse(JSON.stringify(KB_ALL_SUPPS_CATALOG));
   renderCoachSuppsEditor();
 }
 
@@ -552,7 +436,10 @@ function renderSuppQuickAddBar() {
     '<select id="kb-supp-quick-select" style="flex:1;min-width:200px;padding:7px 8px;font-size:12px;">' +
       optionsHtml.join("") +
     "</select>" +
-    '<button type="button" class="ctrl-btn" onclick="addCatalogSuppToEditor()" style="padding:7px 12px;font-size:11px;color:var(--status-green);border-color:var(--status-green);">+ ADD</button>';
+    '<div style="display:flex;gap:6px;">' +
+      '<button type="button" class="ctrl-btn" onclick="addCatalogSuppToEditor()" style="padding:7px 12px;font-size:11px;color:var(--status-green);border-color:var(--status-green);">+ ADD</button>' +
+      '<button type="button" class="ctrl-btn" onclick="loadAllCatalogSuppsToEditor()" style="padding:7px 10px;font-size:11px;color:#38BDF8;border-color:#38BDF8;">LOAD ALL</button>' +
+    "</div>";
 
   box.parentElement.insertBefore(bar, box);
 }
@@ -585,7 +472,7 @@ function renderCoachSuppsEditor() {
   renderSuppQuickAddBar();
 
   if (!Array.isArray(coachEditSupps) || !coachEditSupps.length) {
-    box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;padding:12px 0;">No sections yet. Use the dropdown above or click + SECTION.</div>';
+    box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;padding:12px 0;">No sections yet. Use the dropdown above, click LOAD ALL, or click + SECTION.</div>';
     return;
   }
 
@@ -613,46 +500,29 @@ function renderCoachSuppsEditor() {
     );
   }).join("");
 }
+
+function addCoachSuppSection() {
+  coachEditSupps.push({ title: "DAILY HEALTH & PERFORMANCE", items: [{ name: "Creatine Monohydrate (5g)", timing: "Daily", purpose: "ATP & Performance" }] });
   renderCoachSuppsEditor();
-  var modalEl = document.getElementById("coach-supps-modal");
-  if (modalEl) {
-    modalEl.classList.add("open");
-  }
 }
 
-function renderCoachSuppsEditor() {
-  var box = document.getElementById("cs-sections-list");
-  if (!coachEditSupps.length) { box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;padding:12px 0;">No sections yet. Click + ADD SECTION above.</div>'; return; }
-  box.innerHTML = coachEditSupps.map(function(sec, sIdx) {
-    var itemRows = (sec.items || []).map(function(it, iIdx) {
-      return (
-        '<div style="display:grid;grid-template-columns:1.2fr 1fr 1.2fr 30px;gap:5px;margin-top:6px;align-items:center;">' +
-          '<input type="text" value="' + escapeHtml(it.name || "") + '" placeholder="Supplement & Dose" oninput="coachEditSupps[' + sIdx + '].items[' + iIdx + '].name=this.value" style="padding:6px;font-size:12px;">' +
-          '<input type="text" value="' + escapeHtml(it.timing || "") + '" placeholder="Timing" oninput="coachEditSupps[' + sIdx + '].items[' + iIdx + '].timing=this.value" style="padding:6px;font-size:12px;">' +
-          '<input type="text" value="' + escapeHtml(it.purpose || "") + '" placeholder="Purpose" oninput="coachEditSupps[' + sIdx + '].items[' + iIdx + '].purpose=this.value" style="padding:6px;font-size:12px;">' +
-          '<button type="button" class="ctrl-btn" style="padding:5px;color:var(--status-red);" onclick="coachEditSupps[' + sIdx + '].items.splice(' + iIdx + ',1);renderCoachSuppsEditor();">✕</button>' +
-        '</div>'
-      );
-    }).join("");
-    return (
-      '<div class="q-card" style="margin-bottom:10px;">' +
-        '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">' +
-          '<input type="text" value="' + escapeHtml(sec.title) + '" oninput="coachEditSupps[' + sIdx + '].title=this.value" style="padding:6px 8px;font-size:13px;font-weight:700;">' +
-          '<button type="button" class="ctrl-btn" style="padding:5px 8px;font-size:10px;color:var(--status-green);" onclick="addCoachSuppItem(' + sIdx + ')">+ SUPP</button>' +
-          '<button type="button" class="ctrl-btn" style="padding:5px 8px;font-size:10px;color:var(--status-red);" onclick="coachEditSupps.splice(' + sIdx + ',1);renderCoachSuppsEditor();">DEL</button>' +
-        '</div>' + itemRows + '</div>'
-    );
-  }).join("");
+function addCoachSuppItem(sIdx) {
+  coachEditSupps[sIdx].items = coachEditSupps[sIdx].items || [];
+  coachEditSupps[sIdx].items.push({ name: "", timing: "Morning", purpose: "" });
+  renderCoachSuppsEditor();
 }
 
-function addCoachSuppSection() { coachEditSupps.push({ title: "DAILY HEALTH & PERFORMANCE", items: [{ name: "Creatine Monohydrate (5g)", timing: "Daily", purpose: "ATP & Performance" }] }); renderCoachSuppsEditor(); }
-function addCoachSuppItem(sIdx) { coachEditSupps[sIdx].items = coachEditSupps[sIdx].items || []; coachEditSupps[sIdx].items.push({ name: "", timing: "Morning", purpose: "" }); renderCoachSuppsEditor(); }
 function saveCoachSuppsEditor() {
   var btn = document.getElementById("cs-save-btn");
   btn.textContent = "SAVING..."; btn.disabled = true;
   callBlueprintBackend("saveClientPlans", { authPin: sessionPinToken, clientName: activeAthlete.name, supplements: coachEditSupps }, function(res) {
-    btn.textContent = "SAVE SUPPLEMENTS"; btn.disabled = false;
-    if (res && res.success) { activeAthlete.supplements = coachEditSupps; renderSupplements(); document.getElementById("coach-supps-modal").classList.remove("open"); triggerSaveToast("✓ Supplements Saved!"); }
+    btn.textContent = "SAVE SUPPS"; btn.disabled = false;
+    if (res && res.success) {
+      activeAthlete.supplements = coachEditSupps;
+      renderSupplements();
+      document.getElementById("coach-supps-modal").classList.remove("open");
+      triggerSaveToast("✓ Supplements Saved!");
+    }
   });
 }
 
@@ -795,6 +665,7 @@ function openClientHubModal() {
 }
 
 function switchClientHubTab(subTab) {
+  clientHubTab = subTab;
   ["ci", "logs", "charts", "photos", "intake"].forEach(function(k) {
     var btn = document.getElementById("ch-tab-" + k);
     if (!btn) return;
@@ -812,6 +683,8 @@ function switchClientHubTab(subTab) {
 
   if (typeof renderClientHubSubTab === "function") {
     renderClientHubSubTab(subTab, bodyEl);
+  } else {
+    renderClientHubBody();
   }
 }
 
@@ -956,6 +829,10 @@ function renderClientHubBody() {
       '</div>';
   }
 }
+
+// ==========================================
+// DELETE SELECTED CLIENT
+// ==========================================
 function deleteSelectedClient() {
   var current = (typeof activeAthlete !== "undefined" && activeAthlete) ? activeAthlete : null;
   if (!current || !current.name) {
@@ -1005,69 +882,4 @@ function deleteSelectedClient() {
       alert("Deleted " + targetName);
     }
   });
-}
-var KB_MASTER_SUPPS_27 = [
-  { name: "D3", section: "Base Daily Health", dosage: "2 caps", timing: "Morning (AM) w/ Meal 1", purpose: "Immune, bone & hormonal support" },
-  { name: "K2", section: "Base Daily Health", dosage: "1 cap", timing: "Morning (AM) w/ Meal 1", purpose: "Calcium metabolism & vascular health" },
-  { name: "Life Extension 2-Per-Day Multi", section: "Base Daily Health", dosage: "1 serving", timing: "Daily w/ food (AM)", purpose: "Comprehensive micronutrient foundation" },
-  { name: "Kidney Support", section: "Base Daily Health", dosage: "1 serving", timing: "Split (1 AM / 1 PM)", purpose: "Renal filtration & fluid balance" },
-  { name: "Omega-3", section: "Base Daily Health", dosage: "2 servings", timing: "Split (1 AM / 1 PM)", purpose: "Cardiovascular, joint & lipid profile support" },
-  { name: "BioResponse DIM", section: "Base Daily Health", dosage: "300mg (2 caps)", timing: "Morning (AM)", purpose: "Estrogen metabolism & liver detoxification" },
-  { name: "Liver Support", section: "Base Daily Health", dosage: "1 serving", timing: "Split (1 AM / 1 PM)", purpose: "Hepatic protection & bile optimization" },
-  { name: "Turmeric +", section: "Base Daily Health", dosage: "2 servings", timing: "Split (1 AM / 1 PM)", purpose: "Systemic inflammation & joint mobility" },
-  { name: "Lipid / Glucose GDA", section: "Base Daily Health", dosage: "1 serving", timing: "Daily w/ high-carb meal", purpose: "Insulin sensitivity & nutrient partitioning" },
-  { name: "Nattokinase", section: "Base Daily Health", dosage: "4000 FU (2 caps)", timing: "Morning (AM) fasted", purpose: "Fibrinolytic enzyme & circulation support" },
-  { name: "Magnesium Glycinate", section: "Base Daily Health", dosage: "200mg", timing: "Evening (PM) w/ Meal 5", purpose: "Neuromuscular relaxation & CNS calm" },
-  { name: "Sleep", section: "Base Daily Health", dosage: "1 serving", timing: "30 min before bed", purpose: "Deep REM sleep architecture & recovery" },
-  { name: "Vitamin B Complex", section: "Base Daily Health", dosage: "1 serving", timing: "Daily w/ food (if applicable)", purpose: "B-vitamin & methylation support" },
-  { name: "Pure Aloe Vera Juice", section: "Digestive & Gut Elixir", dosage: "3 oz (90ml)", timing: "Fasted AM (15-30 min pre-Meal 1)", purpose: "Soothes mucosal barrier & gastric lining" },
-  { name: "L-Glutamine Powder", section: "Digestive & Gut Elixir", dosage: "15g", timing: "Fasted AM (15-30 min pre-Meal 1)", purpose: "Enterocyte fuel & tight junction integrity" },
-  { name: "Zinc Carnosine", section: "Digestive & Gut Elixir", dosage: "2 caps", timing: "Fasted AM (15-30 min pre-Meal 1)", purpose: "Gastric mucosal repair & acid balance" },
-  { name: "Inositol + IP6 Powder", section: "Digestive & Gut Elixir", dosage: "1 scoop", timing: "Fasted AM (15-30 min pre-Meal 1)", purpose: "Cellular antioxidant & liver support" },
-  { name: "Gut Health+ Formulation", section: "Digestive & Gut Elixir", dosage: "1 scoop", timing: "Fasted AM (15-30 min pre-Meal 1)", purpose: "Microbiome diversity & digestive enzymes" },
-  { name: "GI+ Formulation", section: "Digestive & Gut Elixir", dosage: "1 scoop", timing: "Fasted AM (15-30 min pre-Meal 1)", purpose: "Upper/lower bowel comfort & motility" },
-  { name: "Pre-WO", section: "Pre / Intra-Workout", dosage: "1-2 scoops", timing: "20-30 min Pre-Workout", purpose: "Neurological focus & muscular endurance" },
-  { name: "Pump (Nitric Oxide)", section: "Pre / Intra-Workout", dosage: "2 scoops", timing: "20-30 min Pre-Workout", purpose: "Endothelial nitric oxide elevation" },
-  { name: "Pump 2 (Non-Stim)", section: "Pre / Intra-Workout", dosage: "1 scoop", timing: "20-30 min Pre-Workout", purpose: "Cellular swelling & hyperemia" },
-  { name: "ReLyte Electrolyte Drink", section: "Pre / Intra-Workout", dosage: "1 serving", timing: "20-30 min Pre-Workout", purpose: "Plasma volume & electrolyte balance" },
-  { name: "Acetyl L-Carnitine", section: "Pre / Intra-Workout", dosage: "1.5g", timing: "20 min Pre-Workout", purpose: "Mitochondrial fatty acid oxidation & focus" },
-  { name: "Intra-Workout Carbs", section: "Pre / Intra-Workout", dosage: "30g (1 scoop)", timing: "Intra-Workout (first half)", purpose: "Rapid glycogen delivery & anti-catabolism" },
-  { name: "Essential Amino Acids (EAAs)", section: "Pre / Intra-Workout", dosage: "1 scoop", timing: "Intra-Workout (with carbs)", purpose: "Sustained muscle protein synthesis" },
-  { name: "Creatine Monohydrate", section: "Pre / Intra-Workout", dosage: "10g", timing: "Intra-Workout", purpose: "Cellular phosphocreatine resynthesis" }
-];
-
-function renderMasterSuppsChecklistHtml(currentSupps) {
-  var activeNames = {};
-  (Array.isArray(currentSupps) ? currentSupps : []).forEach(function(item) {
-    var n = typeof item === "string" ? item : (item && (item.name || item.supplement_name));
-    if (n) activeNames[String(n).trim().toLowerCase()] = true;
-  });
-
-  return KB_MASTER_SUPPS_27.map(function(supp, idx) {
-    var checked = activeNames[supp.name.toLowerCase()] ? "checked" : "";
-    return (
-      '<label style="display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px solid rgba(255,255,255,0.09);border-radius:8px;background:rgba(255,255,255,0.02);cursor:pointer;">' +
-        '<input type="checkbox" class="kb-supp-master-cb" data-supp-idx="' + idx + '" ' + checked + ' style="margin-top:3px;min-width:18px;min-height:18px;">' +
-        '<span style="font-size:12px;line-height:1.35;">' +
-          '<strong style="color:#fff;">' + supp.name + '</strong> ' +
-          '<span style="color:#9ca3af;">(' + supp.dosage + ' · ' + supp.timing + ')</span><br>' +
-          '<span style="color:#6b7280;font-size:11px;">' + supp.section + ' — ' + supp.purpose + '</span>' +
-        '</span>' +
-      '</label>'
-    );
-  }).join("");
-}
-
-function collectSelectedMasterSupps() {
-  var boxes = document.querySelectorAll(".kb-supp-master-cb");
-  var selected = [];
-  boxes.forEach(function(cb) {
-    if (cb.checked) {
-      var idx = Number(cb.getAttribute("data-supp-idx"));
-      if (KB_MASTER_SUPPS_27[idx]) {
-        selected.push(KB_MASTER_SUPPS_27[idx]);
-      }
-    }
-  });
-  return selected;
 }
