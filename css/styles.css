@@ -752,3 +752,17 @@ body {
     grid-column: 2;
   }
 }
+@media (min-width: 769px) {
+  main,
+  .coach-bar-inner,
+  .header-top,
+  .nav-pills {
+    max-width: 740px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .nav-pills {
+    justify-content: center;
+  }
+}
