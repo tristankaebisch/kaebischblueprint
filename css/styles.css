@@ -264,3 +264,88 @@ input:focus, select:focus, textarea:focus { border-color: var(--bp-bright); back
   .bottom-nav-bar { display: none !important; }
   #rest-timer-bar { bottom: 16px; }
 }
+/* ==========================================
+   V3 LAYERED APP DEPTH, MOTION & SHEETS
+   ========================================== */
+
+/* 3-Tier Surface Elevation & Top-Edge Specular Highlights */
+.card, .kpi-card, .meta-split-card, .flow-step-card, .rules-gate-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 12px 28px rgba(0, 0, 0, 0.48);
+  transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.q-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.coach-directive-box {
+  box-shadow: inset 0 1px 0 rgba(142, 149, 211, 0.22), 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Fluid Tab Entrance Animation */
+@keyframes kbTabFadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.tab-view.active {
+  animation: kbTabFadeUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tactile Native Press Feedback */
+button:active, .pill:active, .ctrl-btn:active, .btn-primary:active, .btn-secondary:active, .flow-jump-pill:active {
+  transform: scale(0.96);
+}
+
+/* Ambient Status Glows */
+.ex-save-badge.pr-hit {
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+}
+.history-btn {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-family: var(--font-mono); font-size: 9px; font-weight: 800;
+  padding: 2px 6px; border-radius: 4px; margin-left: 5px;
+  background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #7DD3FC; cursor: pointer; vertical-align: middle;
+}
+.red-flag-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--font-mono); font-size: 9px; font-weight: 800;
+  padding: 2px 6px; border-radius: 4px;
+  background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.65);
+  color: #FCA5A5; box-shadow: 0 0 10px rgba(239, 68, 68, 0.22);
+}
+.roster-card-flagged {
+  border-color: rgba(239, 68, 68, 0.55) !important;
+  box-shadow: inset 0 1px 0 rgba(239, 68, 68, 0.18), 0 8px 22px rgba(239, 68, 68, 0.12);
+}
+
+/* Frosted-Glass Slide-Up Bottom Sheet */
+.sheet-backdrop {
+  position: fixed; inset: 0; z-index: 600;
+  background: rgba(4, 7, 15, 0.72); backdrop-filter: blur(8px);
+  display: none; align-items: flex-end; justify-content: center;
+}
+.sheet-backdrop.open { display: flex; }
+@keyframes kbSheetSlideUp {
+  from { transform: translateY(100%); opacity: 0.7; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.bottom-sheet {
+  width: 100%; max-width: 580px; max-height: 82vh; overflow-y: auto;
+  background: rgba(19, 25, 43, 0.96); backdrop-filter: blur(18px);
+  border: 1px solid var(--border-cad); border-bottom: none;
+  border-radius: 20px 20px 0 0; padding: 12px 18px 26px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 -16px 48px rgba(0, 0, 0, 0.75);
+  animation: kbSheetSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sheet-handle {
+  width: 40px; height: 4px; border-radius: 99px;
+  background: rgba(148, 163, 184, 0.35); margin: 0 auto 14px;
+}
+
+/* Convert Modals into Bottom Sheets on Mobile */
+@media (max-width: 640px) {
+  .modal-backdrop { align-items: flex-end; padding: 0; background: rgba(4, 7, 15, 0.75); backdrop-filter: blur(6px); }
+  .modal-backdrop .cad-box {
+    max-width: 100% !important; border-radius: 20px 20px 0 0; border-bottom: none;
+    padding: 18px 16px 26px; animation: kbSheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
