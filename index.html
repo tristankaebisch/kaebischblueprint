@@ -945,6 +945,9 @@
         document.getElementById("intake-success").style.display = "block";
         document.getElementById("suc-name").textContent = res.name;
         document.getElementById("suc-pin").textContent = res.pin;
+        if (res.pin_reassigned) {
+          document.getElementById("suc-pin").textContent = res.pin + " (auto-assigned — requested PIN was taken)";
+        }
         document.getElementById("suc-phase").textContent = res.phase;
         document.getElementById("suc-macros").textContent =
           res.macros.p + "g P / " + res.macros.c + "g C / " + res.macros.f + "g F (" + res.macros.cal + " kcal)";
