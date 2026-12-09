@@ -33,11 +33,26 @@ function renderAdminRosterCards(activeIdx) {
   var box = document.getElementById("admin-roster-cards");
   if (!box) return;
   box.innerHTML = adminMasterRoster.map(function(c, idx) {
-    var weights = (c.dailyTracker || []).map(function(r) { return parseFloat(r.weight); }).filter(function(v) { return !isNaN(v); });
+    var rows = c.dailyTracker || [];
+    var weights = rows.map(function(r) { return parseFloat(r.weight); }).filter(function(v) { return !isNaN(v); });
+    var stepsArr = rows.map(function(r) { return parseInt(r.steps, 10); }).filter(function(v) { return !isNaN(v) && v > 0; });
     var avgW = weights.length ? ((weights.reduce(function(a, b) { return a + b; }, 0) / weights.length).toFixed(1) + " lbs") : "No weigh-ins";
+    var avgSteps = stepsArr.length ? Math.round(stepsArr.reduce(function(a, b) { return a + b; }, 0) / stepsArr.length) : 0;
+
+    // Automated Red-Flag Detection
+    var flags = [];
+    if (!c.lastCheckIn || c.lastCheckIn === "Pending" || c.lastCheckIn === "Never") flags.push("⚠️ CHECK-IN PENDING");
+    if (weights.length < 3) flags.push("⚖️ " + weights.length + "/7 WEIGH-INS");
+    if (avgSteps > 0 && avgSteps < (Number(c.targetSteps) || 10000) * 0.85) flags.push("👟 STEPS LOW");
+
     var isSelected = idx === activeIdx;
+    var flagClass = (!isSelected && flags.length) ? " roster-card-flagged" : "";
+    var flagsHtml = flags.length
+      ? '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;">' + flags.map(function(f) { return '<span class="red-flag-pill">' + f + '</span>'; }).join("") + '</div>'
+      : '<div style="margin-top:7px;font-family:var(--font-mono);font-size:9px;color:var(--status-green);font-weight:800;">✅ ON TRACK</div>';
+
     return (
-      '<div onclick="switchAdminActiveClient(' + idx + ')" style="background:' + (isSelected ? 'rgba(83,88,145,0.32)' : 'var(--bg-card)') + ';border:1px solid ' + (isSelected ? 'var(--status-yellow)' : 'var(--border-cad)') + ';border-radius:10px;padding:10px 12px;cursor:pointer;">' +
+      '<div class="' + flagClass + '" onclick="switchAdminActiveClient(' + idx + ')" style="background:' + (isSelected ? 'rgba(83,88,145,0.32)' : 'var(--bg-card)') + ';border:1px solid ' + (isSelected ? 'var(--status-yellow)' : 'var(--border-cad)') + ';border-radius:10px;padding:10px 12px;cursor:pointer;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;">' +
           '<strong style="font-family:var(--font-display);font-size:13px;color:#fff;">' + escapeHtml(c.name) + '</strong>' +
           '<span style="font-family:var(--font-mono);font-size:10px;color:var(--status-yellow);">PIN: ' + escapeHtml(c.pin || "—") + '</span>' +
@@ -48,6 +63,7 @@ function renderAdminRosterCards(activeIdx) {
           '<span>Avg Wt: <strong style="color:var(--status-green);">' + avgW + '</strong></span>' +
         '</div>' +
         '<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-top:4px;">Last Check-In: <span style="color:#fff;">' + escapeHtml(c.lastCheckIn || "Pending") + '</span></div>' +
+        flagsHtml +
       '</div>'
     );
   }).join("");
