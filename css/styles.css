@@ -628,3 +628,75 @@ button:active, .pill:active, .ctrl-btn:active, .btn-primary:active, .btn-seconda
   }
   .tools-grid { grid-template-columns: 1fr; }
 }
+/* ==========================================
+   V4.1 BLUEPRINT IDENTITY & DESKTOP PROPORTIONS
+   ========================================== */
+:root {
+  --border-cad: #2D3559;
+  --border-strong: #6370A8;
+  --bp-primary: #535891;
+  --bp-bright: #8E95D3;
+  --bp-glow: rgba(83, 88, 145, 0.36);
+}
+
+body {
+  background-color: #0B0F19;
+  background-image:
+    linear-gradient(rgba(83, 88, 145, 0.065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(83, 88, 145, 0.065) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.pill.active {
+  background: var(--bp-primary);
+  border-color: var(--bp-bright);
+  box-shadow: 0 0 14px var(--bp-glow);
+}
+
+.hero-brand-bar {
+  background: var(--bp-primary);
+  border-top: 1px solid var(--bp-bright);
+}
+
+.coach-directive-box {
+  background: linear-gradient(135deg, rgba(83, 88, 145, 0.24), rgba(19, 25, 43, 0.96));
+  border-color: var(--bp-primary);
+  border-left: 4px solid var(--bp-bright);
+}
+
+.section-banner {
+  border-left: 4px solid var(--bp-bright);
+}
+
+.coach-bar-btn.primary,
+.ctrl-btn.active,
+.dir-filter-pill.active {
+  background: var(--bp-primary);
+  border-color: var(--bp-bright);
+  color: #fff;
+}
+
+/* Tighten & center desktop proportions so nothing stretches wide */
+@media (min-width: 769px) {
+  main,
+  .coach-bar-inner {
+    max-width: 680px;
+  }
+
+  .nav-pills {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .program-meta-grid {
+    gap: 12px;
+  }
+
+  .modal-backdrop .cad-box {
+    max-width: 520px;
+  }
+
+  .bottom-sheet {
+    max-width: 540px;
+  }
+}
