@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #F8F9FC;
@@ -206,15 +207,22 @@
       color: #fff;
       padding: 0.85rem 1.75rem;
       border-radius: 4px;
+      border: none;
       text-decoration: none;
       font-weight: 600;
       font-size: 0.95rem;
       display: inline-block;
+      cursor: pointer;
       transition: background 0.2s;
     }
 
     .btn-primary:hover {
       background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
     }
 
     /* 3-Column Grid */
@@ -421,22 +429,100 @@
       line-height: 1.55;
     }
 
-    /* Streamlined High-Converting Form Container */
+    /* Native Intake Application Form */
     .form-wrapper {
-      max-width: 680px;
+      max-width: 720px;
       margin: 0 auto;
-      background: #FFFFFF;
+      background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: 8px;
-      overflow: hidden;
+      padding: 2.25rem;
       box-shadow: 0 8px 30px rgba(30, 32, 56, 0.05);
     }
 
-    .form-wrapper iframe {
-      width: 100%;
-      height: 1150px;
+    .intake-field {
+      margin-bottom: 1.35rem;
+    }
+
+    .intake-field label {
       display: block;
-      border: none;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.45rem;
+    }
+
+    .intake-field .field-hint {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--muted);
+      margin-bottom: 0.45rem;
+      display: block;
+    }
+
+    .intake-field input[type="text"],
+    .intake-field input[type="tel"],
+    .intake-field select,
+    .intake-field textarea {
+      width: 100%;
+      padding: 0.75rem 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-main);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .intake-field input:focus,
+    .intake-field select:focus,
+    .intake-field textarea:focus {
+      border-color: var(--accent);
+      background: #FFFFFF;
+    }
+
+    .intake-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .intake-error {
+      color: #B91C1C;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      padding: 0.65rem 0.9rem;
+      border-radius: 4px;
+      font-size: 0.88rem;
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .intake-success {
+      display: none;
+      text-align: center;
+      padding: 0.5rem 0;
+    }
+
+    .intake-credentials-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1.15rem;
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      margin: 1.25rem 0;
+    }
+
+    .intake-credentials-box div {
+      margin-bottom: 0.4rem;
+    }
+
+    .intake-credentials-box div:last-child {
+      margin-bottom: 0;
     }
 
     /* Footer */
@@ -473,7 +559,8 @@
       .hero-image-box img { height: 420px; }
       .gallery-card img { height: 500px; }
       .nav-logo { height: 34px; max-width: 210px; }
-      .form-wrapper iframe { height: 1250px; }
+      .form-wrapper { padding: 1.5rem 1.15rem; }
+      .intake-row-2 { grid-template-columns: 1fr; gap: 0; }
     }
   </style>
 </head>
@@ -655,26 +742,129 @@
     </div>
   </section>
 
-  <!-- Clean Application Section -->
+  <!-- Athlete Intake Application Section -->
   <section id="apply">
     <div class="container">
       <div class="section-header" style="text-align: center; margin-bottom: 2rem;">
-        <div class="tag">[ Fast-Track Application ]</div>
+        <div class="tag">[ Athlete Intake Application ]</div>
         <h2 style="font-size: 2.2rem; font-weight: 800; letter-spacing: -0.03em;">Apply for 1-on-1 Coaching</h2>
-        <p style="color: var(--muted); max-width: 580px; margin: 0.5rem auto 0; font-size: 0.95rem;">
-          Client roster is capped to ensure thorough weekly video audits and direct communication. Complete the 60-second assessment below to apply.
+        <p style="color: var(--muted); max-width: 600px; margin: 0.5rem auto 0; font-size: 0.95rem;">
+          Spots are strictly limited to maintain high coaching quality and weekly video audit standards. Complete the short assessment below to apply.
         </p>
       </div>
 
       <div class="form-wrapper">
-        <!-- Replace the src URL below with your new Google Form embed URL if it has a new link -->
-        <iframe 
-          src="https://docs.google.com/forms/d/e/1FAIpQLScHBVS-tf5tzJNMpwOpKVFCyQt7gTAQqNzqun4-hpZxpO5J_Q/viewform?embedded=true" 
-          frameborder="0" 
-          marginheight="0" 
-          marginwidth="0">
-          Loading…
-        </iframe>
+        <form id="kb-intake-form" onsubmit="submitBlueprintIntake(event)">
+          <div class="intake-field">
+            <label for="in-fullname">Full Name *</label>
+            <input type="text" id="in-fullname" required placeholder="Your full name">
+          </div>
+
+          <div class="intake-row-2">
+            <div class="intake-field">
+              <label for="in-phone">Phone / WhatsApp Number *</label>
+              <input type="tel" id="in-phone" required placeholder="(608) 555-0199">
+            </div>
+            <div class="intake-field">
+              <label for="in-ig">Instagram Handle</label>
+              <input type="text" id="in-ig" placeholder="@yourusername">
+            </div>
+          </div>
+
+          <div class="intake-row-2">
+            <div class="intake-field">
+              <label for="in-lifting">How long have you been consistently lifting weights? *</label>
+              <select id="in-lifting" required>
+                <option value="" disabled selected>Select experience...</option>
+                <option value="Less than 1 year">Less than 1 year</option>
+                <option value="1-3 years">1-3 years</option>
+                <option value="3-5 years">3-5 years</option>
+                <option value="5+ years">5+ years</option>
+              </select>
+            </div>
+            <div class="intake-field">
+              <label for="in-pin">Choose a 4-Digit Portal PIN *</label>
+              <input type="text" id="in-pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required placeholder="e.g. 4821">
+            </div>
+          </div>
+
+          <div class="intake-field">
+            <label for="in-focus">What is your primary focus for the next 16 weeks? *</label>
+            <select id="in-focus" required>
+              <option value="" disabled selected>Select your 16-week focus...</option>
+              <option value="Build Lean Muscle / Mass Phase">Build Lean Muscle / Mass Phase</option>
+              <option value="Aggressive Fat Loss / Cutting">Aggressive Fat Loss / Cutting</option>
+              <option value="Recomposition">Recomposition</option>
+              <option value="Natural Bodybuilding Contest Prep">Natural Bodybuilding Contest Prep</option>
+            </select>
+          </div>
+
+          <div class="intake-field">
+            <label for="in-struggle">What has been your biggest struggle trying to progress on your own? *</label>
+            <textarea id="in-struggle" rows="3" required placeholder="Training intensity, consistency, nutrition adherence, programming..."></textarea>
+          </div>
+
+          <div class="intake-field">
+            <label for="in-facility">What type of facility do you train at? *</label>
+            <select id="in-facility" required>
+              <option value="" disabled selected>Select training facility...</option>
+              <option value="Fully equipped commercial gym">Fully equipped commercial gym</option>
+              <option value="Private/Powerlifting gym">Private/Powerlifting gym</option>
+              <option value="Basic apartment/hotel gym">Basic apartment/hotel gym</option>
+              <option value="Home gym setup">Home gym setup</option>
+            </select>
+          </div>
+
+          <div class="intake-field">
+            <label for="in-commitment">Coaching requires tracking your daily nutrition and filming working sets for video feedback each week. Are you willing and able to do this consistently? *</label>
+            <select id="in-commitment" required>
+              <option value="" disabled selected>Select answer...</option>
+              <option value="Yes, 100% committed">Yes, 100% committed</option>
+              <option value="No, I prefer something casual">No, I prefer something casual</option>
+            </select>
+          </div>
+
+          <div class="intake-field">
+            <label for="in-investment">1-on-1 coaching with Kaebisch Blueprint is a personalized premium service requiring a minimum 12-week commitment (rates range between $175 to $300+/month depending on the tier). If accepted, are you in a financial position to invest in yourself right now? *</label>
+            <select id="in-investment" required>
+              <option value="" disabled selected>Select answer...</option>
+              <option value="Yes, I am ready to invest">Yes, I am ready to invest</option>
+              <option value="I need to discuss options first">I need to discuss options first</option>
+              <option value="No, looking for free advice">No, looking for free advice</option>
+            </select>
+          </div>
+
+          <div class="intake-field">
+            <label for="in-timeline">If accepted, how soon are you ready to begin? *</label>
+            <select id="in-timeline" required>
+              <option value="" disabled selected>Select timeline...</option>
+              <option value="Immediately / This week">Immediately / This week</option>
+              <option value="Within 2 weeks">Within 2 weeks</option>
+              <option value="Just researching">Just researching</option>
+            </select>
+          </div>
+
+          <div id="intake-error" class="intake-error"></div>
+          <button type="submit" id="intake-submit-btn" class="btn-primary" style="width:100%;">Submit Application</button>
+        </form>
+
+        <div id="intake-success" class="intake-success">
+          <div style="font-family:var(--font-mono);font-size:0.8rem;color:var(--accent);font-weight:700;margin-bottom:0.4rem;">[ APPLICATION RECEIVED ]</div>
+          <h3 style="font-size:1.45rem;font-weight:800;margin-bottom:0.5rem;">Your response has been recorded.</h3>
+          <p style="color:var(--muted);font-size:0.92rem;">Your initial portal profile is ready. Save your 4-digit PIN below to log into the Athlete Portal once your plan is assigned.</p>
+
+          <div class="intake-credentials-box">
+            <div>NAME: <strong id="suc-name"></strong></div>
+            <div>PORTAL PIN: <strong id="suc-pin" style="color:var(--accent);"></strong></div>
+            <div>FOCUS / PHASE: <strong id="suc-phase"></strong></div>
+            <div>BASELINE TARGETS: <strong id="suc-macros"></strong></div>
+          </div>
+
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;justify-content:center;">
+            <a href="portal.html" class="btn-primary">Open Athlete Portal</a>
+            <a id="suc-wa-btn" href="https://wa.me/16085015750" target="_blank" class="btn-sm" style="padding:0.85rem 1.4rem;text-decoration:none;">Message Coach on WhatsApp</a>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -690,5 +880,91 @@
     </div>
   </footer>
 
+  <script>
+    const KB_SUPABASE_URL = "https://ttbcqftjreyauodvrtsg.supabase.co";
+    const KB_SUPABASE_KEY = "sb_publishable_yzaiDZZdppLF2De2lKw1sQ_sykbHzLI";
+    const kbSupabase = window.supabase.createClient(KB_SUPABASE_URL, KB_SUPABASE_KEY);
+
+    async function submitBlueprintIntake(e) {
+      e.preventDefault();
+      var errEl = document.getElementById("intake-error");
+      var btn = document.getElementById("intake-submit-btn");
+      errEl.style.display = "none";
+      errEl.textContent = "";
+
+      var fullName = document.getElementById("in-fullname").value.trim();
+      var phone = document.getElementById("in-phone").value.trim();
+      var ig = document.getElementById("in-ig").value.trim();
+      var lifting = document.getElementById("in-lifting").value;
+      var pin = document.getElementById("in-pin").value.replace(/\D/g, "");
+      var focus = document.getElementById("in-focus").value;
+      var struggle = document.getElementById("in-struggle").value.trim();
+      var facility = document.getElementById("in-facility").value;
+      var commitment = document.getElementById("in-commitment").value;
+      var investment = document.getElementById("in-investment").value;
+      var timeline = document.getElementById("in-timeline").value;
+
+      if (pin.length !== 4) {
+        errEl.textContent = "Please enter a 4-digit numeric PIN for your portal.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Submitting Application...";
+
+      try {
+        var r = await kbSupabase.rpc("kb_submit_intake", {
+          p_name: fullName,
+          p_pin: pin,
+          p_payload: {
+            fullName: fullName,
+            phone: phone,
+            instagram: ig,
+            liftingExperience: lifting,
+            focus: focus,
+            struggle: struggle,
+            facility: facility,
+            commitment: commitment,
+            investment: investment,
+            startTimeline: timeline
+          }
+        });
+
+        if (r.error) throw r.error;
+        var res = r.data;
+        if (!res || !res.success) {
+          errEl.textContent = (res && res.message) ? res.message : "Could not submit application. Please try again.";
+          errEl.style.display = "block";
+          btn.disabled = false;
+          btn.textContent = "Submit Application";
+          return;
+        }
+
+        document.getElementById("kb-intake-form").style.display = "none";
+        document.getElementById("intake-success").style.display = "block";
+        document.getElementById("suc-name").textContent = res.name;
+        document.getElementById("suc-pin").textContent = res.pin;
+        document.getElementById("suc-phase").textContent = res.phase;
+        document.getElementById("suc-macros").textContent =
+          res.macros.p + "g P / " + res.macros.c + "g C / " + res.macros.f + "g F (" + res.macros.cal + " kcal)";
+
+        var waMsg = encodeURIComponent(
+          "Hey Coach Tristan! I just submitted my Kaebisch Blueprint intake application.\n" +
+          "Name: " + res.name + "\n" +
+          "Focus: " + focus + "\n" +
+          "Facility: " + facility + "\n" +
+          "Timeline: " + timeline
+        );
+        document.getElementById("suc-wa-btn").href = "https://wa.me/16085015750?text=" + waMsg;
+      } catch (err) {
+        console.error("Intake error:", err);
+        errEl.textContent = "Connection error while submitting. Please try again.";
+        errEl.style.display = "block";
+        btn.disabled = false;
+        btn.textContent = "Submit Application";
+      }
+    }
+  </script>
 </body>
 </html>
