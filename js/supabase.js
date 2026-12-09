@@ -350,10 +350,17 @@ function jumpToTab(tabId) {
 
 function switchPortalTab(tabId, btn) {
   if (tabId !== "scanner" && typeof stopLiveVideoCamera === "function") stopLiveVideoCamera();
-  document.querySelectorAll("#nav-pills .pill").forEach(function(p) { p.classList.remove("active"); });
-  if (btn) btn.classList.add("active");
-  document.querySelectorAll(".tab-view").forEach(function(v) { v.classList.toggle("active", v.id === "tab-" + tabId); });
+  document.querySelectorAll("#nav-pills .pill").forEach(function(p) {
+    p.classList.toggle("active", p.getAttribute("data-tab") === tabId);
+  });
+  document.querySelectorAll(".bottom-nav-bar .bnav-item").forEach(function(b) {
+    b.classList.toggle("active", b.getAttribute("data-btab") === tabId);
+  });
+  document.querySelectorAll(".tab-view").forEach(function(v) {
+    v.classList.toggle("active", v.id === "tab-" + tabId);
+  });
   if (tabId === "checkin") loadCheckInDraftAndAutoWeight();
+  if (tabId === "progress" && typeof loadAthleteAnalytics === "function") loadAthleteAnalytics();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
