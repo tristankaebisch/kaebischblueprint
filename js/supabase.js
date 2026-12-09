@@ -135,6 +135,8 @@ async function callBlueprintBackend(action, payload, onSuccess, onFailure) {
       r = await sb.rpc("kb_reset_weekly_tracker", { p_auth_pin: authPin, p_client_name: p.clientName });
     } else if (action === "deleteCheckIn") {
       r = await sb.rpc("kb_delete_checkin", { p_auth_pin: authPin, p_checkin_id: String(p.checkinId || "") });
+      } else if (action === "deleteClient") {
+      r = await sb.rpc("kb_delete_client", { p_auth_pin: authPin, p_client_name: p.clientName });
     } else if (action === "getTemplates") {
       r = await sb.rpc("kb_get_templates", { p_auth_pin: authPin });
     } else if (action === "saveTemplate") {
