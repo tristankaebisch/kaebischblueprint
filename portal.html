@@ -520,6 +520,18 @@
 
 <div class="modal-backdrop" id="templates-modal"><div class="cad-box" style="max-width:680px;max-height:90vh;overflow-y:auto;"><div class="mono-label" style="color:#FBBF24;margin-bottom:10px;">📚 COACH TEMPLATE LIBRARY</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"><button type="button" class="ctrl-btn" style="color:#38BDF8;" onclick="saveCurrentAsTemplate('training')">+ SAVE CURRENT SPLIT</button><button type="button" class="ctrl-btn" style="color:#A78BFA;" onclick="saveCurrentAsTemplate('meals')">+ SAVE CURRENT MEALS</button><button type="button" class="ctrl-btn" style="color:#34D399;" onclick="saveCurrentAsTemplate('supplements')">+ SAVE CURRENT SUPPS</button></div><div id="tpl-list"></div><button type="button" class="ctrl-btn" style="width:100%;margin-top:12px;" onclick="document.getElementById('templates-modal').classList.remove('open')">CLOSE LIBRARY</button></div></div>
 
+<!-- SLIDE-UP LIFT HISTORY BOTTOM SHEET -->
+<div class="sheet-backdrop" id="lift-history-sheet" onclick="if(event.target===this) closeLiftHistoryDrawer()">
+  <div class="bottom-sheet">
+    <div class="sheet-handle"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <span class="mono-label" id="lh-title" style="color:#38BDF8;font-size:12px;">🕒 LIFT HISTORY</span>
+      <button type="button" class="ctrl-btn" style="padding:4px 10px;font-size:10px;" onclick="closeLiftHistoryDrawer()">CLOSE</button>
+    </div>
+    <div id="lh-body"></div>
+  </div>
+</div>
+
 <script src="js/supabase.js"></script>
 <script src="js/training.js"></script>
 <script src="js/nutrition.js"></script>
