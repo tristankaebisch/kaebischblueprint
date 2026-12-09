@@ -1,0 +1,19 @@
+{
+  "name": "Kaebisch Blueprint",
+  "short_name": "Kaebisch BP",
+  "description": "Kaebisch Blueprint athlete & coach command portal",
+  "start_url": "./portal.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "icons": [
+    {
+      "src": "./logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
