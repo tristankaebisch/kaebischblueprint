@@ -18,33 +18,56 @@
   <link rel="stylesheet" href="css/styles.css" />
 
   <style id="mobile-ui-polish">
+    html,
+    body {
+      max-width: 100%;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
       padding-top: env(safe-area-inset-top);
       padding-bottom: calc(24px + env(safe-area-inset-bottom));
       padding-left: env(safe-area-inset-left);
       padding-right: env(safe-area-inset-right);
-      -webkit-tap-highlight-color: transparent;
+    }
+
+    #portal-view,
+    header,
+    main {
+      max-width: 100%;
+      box-sizing: border-box;
     }
 
     @media (max-width: 640px) {
       #coach-admin-bar {
         padding: 8px 10px !important;
+        max-width: 100vw;
+        overflow: hidden;
+        box-sizing: border-box;
       }
 
       #coach-admin-bar > div {
         flex-direction: column !important;
         align-items: stretch !important;
         gap: 8px !important;
+        width: 100%;
+        max-width: 100% !important;
+        min-width: 0;
       }
 
       #coach-admin-bar > div > div:first-child {
         display: flex !important;
         flex-wrap: nowrap !important;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
         gap: 6px !important;
         padding-bottom: 2px;
+        box-sizing: border-box;
       }
 
       #coach-admin-bar > div > div:first-child::-webkit-scrollbar,
@@ -64,13 +87,13 @@
       #coach-admin-bar .ctrl-btn[onclick*="resetClientWeeklyTracker"] {
         margin-left: 14px !important;
         padding-left: 10px !important;
-        position: relative;
       }
 
       #coach-admin-bar > div > div:last-child,
       #admin-client-select {
         max-width: 100% !important;
         width: 100%;
+        min-width: 0;
       }
 
       #admin-client-select {
@@ -81,13 +104,16 @@
       #nav-pills {
         display: flex !important;
         flex-wrap: nowrap !important;
+        width: 100%;
+        max-width: 100vw;
+        min-width: 0;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
         gap: 6px;
+        box-sizing: border-box;
       }
 
-      /* 40px+ thumb-friendly tap targets on nav pills */
       #nav-pills .pill {
         white-space: nowrap;
         flex-shrink: 0;
@@ -103,6 +129,8 @@
       textarea {
         font-size: 16px !important;
         min-height: 40px;
+        max-width: 100%;
+        box-sizing: border-box;
       }
 
       /* Single-column roster cards on narrow screens */
@@ -149,6 +177,8 @@
         gap: 6px;
         padding-left: 8px !important;
         padding-right: 8px !important;
+        max-width: 100%;
+        box-sizing: border-box;
       }
 
       .header-top .brand-wordmark {
