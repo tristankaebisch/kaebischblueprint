@@ -272,7 +272,9 @@ function renderWorkoutSplit() {
             '<div>' +
               '<span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);margin-right:6px;">' + (eIdx + 1) + '.</span>' +
               '<strong style="font-size:14px;color:#fff;font-family:var(--font-display);">' + escapeHtml(ex.name) + '</strong>' +
-              '<span class="role-tag">' + roleLabel + '</span>' + e1rmBadge + demoLink + videoBadge +
+              '<span class="role-tag">' + roleLabel + '</span>' + e1rmBadge +
+              '<button type="button" class="history-btn" data-ex="' + escapeHtml(ex.name) + '" onclick="openLiftHistoryDrawer(this.getAttribute(\'data-ex\'))">🕒 HISTORY</button>' +
+              demoLink + videoBadge +
             '</div>' +
             '<span class="ex-save-badge" id="save-status-' + dIdx + '-' + eIdx + '">' + getProgressionBadgeHtml(ex) + '</span>' +
           '</div>' +
@@ -347,4 +349,83 @@ function syncSet(dIdx, eIdx) {
       if (curLoad > 0 && curReps > 0) startRestTimer(120);
     });
   }, 900);
+}
+// ==========================================
+// MID-WORKOUT LIFT HISTORY DRAWER
+// ==========================================
+let liftHistoryCache = { client: "", logs: [] };
+
+function openLiftHistoryDrawer(exName) {
+  var sheet = document.getElementById("lift-history-sheet");
+  var titleEl = document.getElementById("lh-title");
+  var bodyEl = document.getElementById("lh-body");
+  if (!sheet || !titleEl || !bodyEl) return;
+
+  titleEl.textContent = "🕒 " + exName.toUpperCase();
+  sheet.classList.add("open");
+
+  if (liftHistoryCache.client === activeAthlete.name && liftHistoryCache.logs.length) {
+    renderLiftHistoryRows(exName, liftHistoryCache.logs);
+    return;
+  }
+
+  bodyEl.innerHTML = '<div style="text-align:center;padding:24px 0;color:var(--text-muted);font-family:var(--font-mono);font-size:11px;">Loading lift history...</div>';
+  callBlueprintBackend("getClientHistory", {
+    authPin: sessionPinToken || activeAthlete.pin,
+    clientName: activeAthlete.name
+  }, function(res) {
+    if (res && res.success) {
+      liftHistoryCache = { client: activeAthlete.name, logs: res.gymLogs || [] };
+      renderLiftHistoryRows(exName, liftHistoryCache.logs);
+    } else {
+      bodyEl.innerHTML = '<div style="text-align:center;padding:20px 0;color:var(--text-muted);font-size:12px;">Could not load history right now.</div>';
+    }
+  });
+}
+
+function renderLiftHistoryRows(exName, allLogs) {
+  var bodyEl = document.getElementById("lh-body");
+  var matches = (allLogs || []).filter(function(l) {
+    return String(l.exerciseName || "").toLowerCase() === String(exName || "").toLowerCase();
+  }).slice(0, 6);
+
+  if (!matches.length) {
+    bodyEl.innerHTML = '<div style="text-align:center;padding:20px 0;color:var(--text-muted);font-size:12px;">No past sessions logged for <strong>' + escapeHtml(exName) + '</strong> yet. Log today\'s set to start tracking!</div>';
+    return;
+  }
+
+  var pts = matches.slice().reverse().map(function(l) {
+    var ld = parseFloat(String(l.topLoad || "").split("/")[0]) || 0;
+    var rp = parseFloat(String(l.topReps || "").split("/")[0]) || 0;
+    return { val: calcE1RM(ld, rp), label: (l.loggedAt || "").slice(5, 10) };
+  }).filter(function(p) { return p.val > 0; });
+
+  var chartHtml = (pts.length >= 2 && typeof buildSvgLineChart === "function")
+    ? '<div class="chart-box" style="margin-bottom:12px;"><div class="mono-label" style="font-size:10px;color:#38BDF8;margin-bottom:6px;">📈 ESTIMATED 1RM TREND (LBS)</div>' + buildSvgLineChart(pts, "#38BDF8", " lb") + '</div>'
+    : '';
+
+  var rowsHtml = matches.map(function(l) {
+    var ld = parseFloat(String(l.topLoad || "").split("/")[0]) || 0;
+    var rp = parseFloat(String(l.topReps || "").split("/")[0]) || 0;
+    var e1rm = calcE1RM(ld, rp);
+    return (
+      '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--bg-input);border:1px solid var(--border-cad);border-radius:8px;margin-bottom:6px;">' +
+        '<div>' +
+          '<div style="font-family:var(--font-mono);font-size:11px;color:var(--bp-bright);font-weight:700;">' + escapeHtml((l.loggedAt || "").slice(0, 10)) + '</div>' +
+          '<div style="font-size:11px;color:var(--text-muted);">' + escapeHtml(l.dayName || "") + '</div>' +
+        '</div>' +
+        '<div style="text-align:right;font-family:var(--font-mono);">' +
+          '<div style="font-size:13px;font-weight:800;color:#fff;">' + escapeHtml(l.topLoad || "—") + ' lbs × ' + escapeHtml(l.topReps || "—") + '</div>' +
+          '<div style="font-size:10px;color:var(--status-green);">' + (e1rm > 0 ? ('e1RM: ' + e1rm + ' lb') : '') + (l.backLoad ? (' · BO: ' + escapeHtml(l.backLoad) + '×' + escapeHtml(l.backReps || "—")) : '') + '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join("");
+
+  bodyEl.innerHTML = chartHtml + rowsHtml;
+}
+
+function closeLiftHistoryDrawer() {
+  var sheet = document.getElementById("lift-history-sheet");
+  if (sheet) sheet.classList.remove("open");
 }
