@@ -646,3 +646,30 @@ function renderClientHubBody() {
       '</div>';
   }
 }
+function deleteSelectedClient() {
+  if (!activeAthlete || !activeAthlete.name) return;
+  var targetName = activeAthlete.name;
+  if (!confirm('Permanently delete client "' + targetName + '" and their portal data?')) return;
+
+  callBlueprintBackend("deleteClient", {
+    authPin: sessionPinToken || activeAthlete.pin,
+    clientName: targetName
+  }, function(res) {
+    if (!res || !res.success) {
+      alert((res && res.message) || "Could not delete client.");
+      return;
+    }
+    adminMasterRoster = adminMasterRoster.filter(function(c) {
+      return String(c.name || "").toLowerCase() !== String(targetName || "").toLowerCase();
+    });
+    if (typeof renderAdminRosterCards === "function") {
+      renderAdminRosterCards(0);
+    }
+    if (adminMasterRoster.length && typeof switchAdminActiveClient === "function") {
+      switchAdminActiveClient(0);
+    }
+    if (typeof triggerSaveToast === "function") {
+      triggerSaveToast("🗑️ Deleted " + targetName);
+    }
+  });
+}
