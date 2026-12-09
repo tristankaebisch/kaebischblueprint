@@ -260,3 +260,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--bp-bright); back
 .bnav-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .bnav-item.active { color: var(--bp-bright); }
 #rest-timer-bar { bottom: 68px; }
+@media (min-width: 769px) {
+  .bottom-nav-bar { display: none !important; }
+  #rest-timer-bar { bottom: 16px; }
+}
