@@ -129,6 +129,8 @@ async function callBlueprintBackend(action, payload, onSuccess, onFailure) {
       });
     } else if (action === "getClientHistory") {
       r = await sb.rpc("kb_get_client_history", { p_auth_pin: authPin, p_client_name: p.clientName });
+      } else if (action === "getIntakeApplication") {
+      r = await sb.rpc("kb_get_intake_application", { p_auth_pin: authPin, p_client_name: p.clientName });
     } else if (action === "resetWeeklyTracker") {
       r = await sb.rpc("kb_reset_weekly_tracker", { p_auth_pin: authPin, p_client_name: p.clientName });
     } else if (action === "deleteCheckIn") {
