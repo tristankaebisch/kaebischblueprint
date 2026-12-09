@@ -696,3 +696,68 @@ function deleteSelectedClient() {
     }
   });
 }
+var KB_MASTER_SUPPS_27 = [
+  { name: "D3", section: "Base Daily Health", dosage: "2 caps", timing: "Morning (AM) w/ Meal 1", purpose: "Immune, bone & hormonal support" },
+  { name: "K2", section: "Base Daily Health", dosage: "1 cap", timing: "Morning (AM) w/ Meal 1", purpose: "Calcium metabolism & vascular health" },
+  { name: "Life Extension 2-Per-Day Multi", section: "Base Daily Health", dosage: "1 serving", timing: "Daily w/ food (AM)", purpose: "Comprehensive micronutrient foundation" },
+  { name: "Kidney Support", section: "Base Daily Health", dosage: "1 serving", timing: "Split (1 AM / 1 PM)", purpose: "Renal filtration & fluid balance" },
+  { name: "Omega-3", section: "Base Daily Health", dosage: "2 servings", timing: "Split (1 AM / 1 PM)", purpose: "Cardiovascular, joint & lipid profile support" },
+  { name: "BioResponse DIM", section: "Base Daily Health", dosage: "300mg (2 caps)", timing: "Morning (AM)", purpose: "Estrogen metabolism & liver detoxification" },
+  { name: "Liver Support", section: "Base Daily Health", dosage: "1 serving", timing: "Split (1 AM / 1 PM)", purpose: "Hepatic protection & bile optimization" },
+  { name: "Turmeric +", section: "Base Daily Health", dosage: "2 servings", timing: "Split (1 AM / 1 PM)", purpose: "Systemic inflammation & joint mobility" },
+  { name: "Lipid / Glucose GDA", section: "Base Daily Health", dosage: "1 serving", timing: "Daily w/ high-carb meal", purpose: "Insulin sensitivity & nutrient partitioning" },
+  { name: "Nattokinase", section: "Base Daily Health", dosage: "4000 FU (2 caps)", timing: "Morning (AM) fasted", purpose: "Fibrinolytic enzyme & circulation support" },
+  { name: "Magnesium Glycinate", section: "Base Daily Health", dosage: "200mg", timing: "Evening (PM) w/ Meal 5", purpose: "Neuromuscular relaxation & CNS calm" },
+  { name: "Sleep", section: "Base Daily Health", dosage: "1 serving", timing: "30 min before bed", purpose: "Deep REM sleep architecture & recovery" },
+  { name: "Vitamin B Complex", section: "Base Daily Health", dosage: "1 serving", timing: "Daily w/ food (if applicable)", purpose: "B-vitamin & methylation support" },
+  { name: "Pure Aloe Vera Juice", section: "Digestive & Gut Elixir", dosage: "3 oz (90ml)", timing: "Fasted AM (15-30 min pre-Meal 1)", purpose: "Soothes mucosal barrier & gastric lining" },
+  { name: "L-Glutamine Powder", section: "Digestive & Gut Elixir", dosage: "15g", timing: "Fasted AM (15-30 min pre-Meal 1)", purpose: "Enterocyte fuel & tight junction integrity" },
+  { name: "Zinc Carnosine", section: "Digestive & Gut Elixir", dosage: "2 caps", timing: "Fasted AM (15-30 min pre-Meal 1)", purpose: "Gastric mucosal repair & acid balance" },
+  { name: "Inositol + IP6 Powder", section: "Digestive & Gut Elixir", dosage: "1 scoop", timing: "Fasted AM (15-30 min pre-Meal 1)", purpose: "Cellular antioxidant & liver support" },
+  { name: "Gut Health+ Formulation", section: "Digestive & Gut Elixir", dosage: "1 scoop", timing: "Fasted AM (15-30 min pre-Meal 1)", purpose: "Microbiome diversity & digestive enzymes" },
+  { name: "GI+ Formulation", section: "Digestive & Gut Elixir", dosage: "1 scoop", timing: "Fasted AM (15-30 min pre-Meal 1)", purpose: "Upper/lower bowel comfort & motility" },
+  { name: "Pre-WO", section: "Pre / Intra-Workout", dosage: "1-2 scoops", timing: "20-30 min Pre-Workout", purpose: "Neurological focus & muscular endurance" },
+  { name: "Pump (Nitric Oxide)", section: "Pre / Intra-Workout", dosage: "2 scoops", timing: "20-30 min Pre-Workout", purpose: "Endothelial nitric oxide elevation" },
+  { name: "Pump 2 (Non-Stim)", section: "Pre / Intra-Workout", dosage: "1 scoop", timing: "20-30 min Pre-Workout", purpose: "Cellular swelling & hyperemia" },
+  { name: "ReLyte Electrolyte Drink", section: "Pre / Intra-Workout", dosage: "1 serving", timing: "20-30 min Pre-Workout", purpose: "Plasma volume & electrolyte balance" },
+  { name: "Acetyl L-Carnitine", section: "Pre / Intra-Workout", dosage: "1.5g", timing: "20 min Pre-Workout", purpose: "Mitochondrial fatty acid oxidation & focus" },
+  { name: "Intra-Workout Carbs", section: "Pre / Intra-Workout", dosage: "30g (1 scoop)", timing: "Intra-Workout (first half)", purpose: "Rapid glycogen delivery & anti-catabolism" },
+  { name: "Essential Amino Acids (EAAs)", section: "Pre / Intra-Workout", dosage: "1 scoop", timing: "Intra-Workout (with carbs)", purpose: "Sustained muscle protein synthesis" },
+  { name: "Creatine Monohydrate", section: "Pre / Intra-Workout", dosage: "10g", timing: "Intra-Workout", purpose: "Cellular phosphocreatine resynthesis" }
+];
+
+function renderMasterSuppsChecklistHtml(currentSupps) {
+  var activeNames = {};
+  (Array.isArray(currentSupps) ? currentSupps : []).forEach(function(item) {
+    var n = typeof item === "string" ? item : (item && (item.name || item.supplement_name));
+    if (n) activeNames[String(n).trim().toLowerCase()] = true;
+  });
+
+  return KB_MASTER_SUPPS_27.map(function(supp, idx) {
+    var checked = activeNames[supp.name.toLowerCase()] ? "checked" : "";
+    return (
+      '<label style="display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px solid rgba(255,255,255,0.09);border-radius:8px;background:rgba(255,255,255,0.02);cursor:pointer;">' +
+        '<input type="checkbox" class="kb-supp-master-cb" data-supp-idx="' + idx + '" ' + checked + ' style="margin-top:3px;min-width:18px;min-height:18px;">' +
+        '<span style="font-size:12px;line-height:1.35;">' +
+          '<strong style="color:#fff;">' + supp.name + '</strong> ' +
+          '<span style="color:#9ca3af;">(' + supp.dosage + ' · ' + supp.timing + ')</span><br>' +
+          '<span style="color:#6b7280;font-size:11px;">' + supp.section + ' — ' + supp.purpose + '</span>' +
+        '</span>' +
+      '</label>'
+    );
+  }).join("");
+}
+
+function collectSelectedMasterSupps() {
+  var boxes = document.querySelectorAll(".kb-supp-master-cb");
+  var selected = [];
+  boxes.forEach(function(cb) {
+    if (cb.checked) {
+      var idx = Number(cb.getAttribute("data-supp-idx"));
+      if (KB_MASTER_SUPPS_27[idx]) {
+        selected.push(KB_MASTER_SUPPS_27[idx]);
+      }
+    }
+  });
+  return selected;
+}
