@@ -647,8 +647,13 @@ function renderClientHubBody() {
   }
 }
 function deleteSelectedClient() {
-  if (!activeAthlete || !activeAthlete.name) return;
-  var targetName = activeAthlete.name;
+  var current = (typeof activeAthlete !== "undefined" && activeAthlete) ? activeAthlete : null;
+  if (!current || !current.name) {
+    alert("No active client selected to delete.");
+    return;
+  }
+
+  var targetName = String(current.name).trim();
   if (!confirm('Permanently delete client "' + targetName + '" and their portal data?')) return;
 
   var adminPin =
@@ -657,25 +662,37 @@ function deleteSelectedClient() {
     (document.getElementById("pin-field") && document.getElementById("pin-field").value) ||
     "";
 
+  if (!adminPin) {
+    alert("Missing coach session PIN. Lock and unlock with your coach PIN first.");
+    return;
+  }
+
   callBlueprintBackend("deleteClient", {
     authPin: adminPin,
     clientName: targetName
   }, function(res) {
+    console.log("deleteClient response:", res);
     if (!res || !res.success) {
       alert((res && res.message) || "Could not delete client.");
       return;
     }
-    adminMasterRoster = adminMasterRoster.filter(function(c) {
-      return String(c.name || "").toLowerCase() !== String(targetName || "").toLowerCase();
-    });
-    if (typeof renderAdminRosterCards === "function") {
+
+    if (Array.isArray(window.adminMasterRoster)) {
+      window.adminMasterRoster = window.adminMasterRoster.filter(function(c) {
+        return String((c && c.name) || "").trim().toLowerCase() !== targetName.toLowerCase();
+      });
+    }
+
+    if (typeof refreshLiveSheetData === "function") {
+      refreshLiveSheetData();
+    } else if (typeof renderAdminRosterCards === "function") {
       renderAdminRosterCards(0);
     }
-    if (adminMasterRoster.length && typeof switchAdminActiveClient === "function") {
-      switchAdminActiveClient(0);
-    }
+
     if (typeof triggerSaveToast === "function") {
       triggerSaveToast("🗑️ Deleted " + targetName);
+    } else {
+      alert("Deleted " + targetName);
     }
   });
 }
