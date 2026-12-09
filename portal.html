@@ -514,7 +514,22 @@
 
 <div class="modal-backdrop" id="coach-supps-modal"><div class="cad-box" style="max-width:660px;max-height:90vh;overflow-y:auto;"><div style="display:flex;justify-content:space-between;margin-bottom:10px;"><span class="mono-label" id="cs-title" style="color:#34D399;">💊 EDIT SUPPS</span><button type="button" class="ctrl-btn" style="color:var(--status-green);" onclick="addCoachSuppSection()">+ SECTION</button></div><div id="cs-sections-list"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;"><button type="button" class="ctrl-btn" onclick="document.getElementById('coach-supps-modal').classList.remove('open')">CANCEL</button><button type="button" class="btn-primary" id="cs-save-btn" onclick="saveCoachSuppsEditor()">SAVE SUPPS</button></div></div></div>
 
-<div class="modal-backdrop" id="client-hub-modal"><div class="cad-box" style="max-width:680px;max-height:90vh;overflow-y:auto;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;"><span class="mono-label" id="ch-title" style="color:var(--status-yellow);">📂 CLIENT HUB</span><div style="display:flex;gap:5px;flex-wrap:wrap;"><button type="button" class="ctrl-btn active" id="ch-tab-ci" onclick="switchClientHubTab('checkins')">📋 CHECK-INS</button><button type="button" class="ctrl-btn" id="ch-tab-logs" onclick="switchClientHubTab('logs')">🏋️ LIFTS</button><button type="button" class="ctrl-btn" id="ch-tab-charts" onclick="switchClientHubTab('charts')">📈 CHARTS</button><button type="button" class="ctrl-btn" id="ch-tab-photos" onclick="switchClientHubTab('photos')">📸 PHOTOS</button></div></div><div id="ch-body"></div><button type="button" class="ctrl-btn" style="width:100%;margin-top:12px;" onclick="document.getElementById('client-hub-modal').classList.remove('open')">CLOSE HUB</button></div></div>
+<div class="modal-backdrop" id="client-hub-modal">
+  <div class="cad-box" style="max-width:680px;max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+      <span class="mono-label" id="ch-title" style="color:var(--status-yellow);">📂 CLIENT HUB</span>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button type="button" class="ctrl-btn active" id="ch-tab-ci" onclick="switchClientHubTab('checkins')">📋 CHECK-INS</button>
+        <button type="button" class="ctrl-btn" id="ch-tab-logs" onclick="switchClientHubTab('logs')">🏋️ LIFTS</button>
+        <button type="button" class="ctrl-btn" id="ch-tab-charts" onclick="switchClientHubTab('charts')">📈 CHARTS</button>
+        <button type="button" class="ctrl-btn" id="ch-tab-photos" onclick="switchClientHubTab('photos')">📸 PHOTOS</button>
+        <button type="button" class="ctrl-btn" id="ch-tab-intake" onclick="switchClientHubTab('intake')">📝 INTAKE</button>
+      </div>
+    </div>
+    <div id="ch-body"></div>
+    <button type="button" class="ctrl-btn" style="width:100%;margin-top:12px;" onclick="document.getElementById('client-hub-modal').classList.remove('open')">CLOSE HUB</button>
+  </div>
+</div>
 
 <div class="modal-backdrop" id="review-queue-modal"><div class="cad-box" style="max-width:680px;max-height:90vh;overflow-y:auto;"><div class="mono-label" style="color:#F472B6;margin-bottom:10px;">📥 SUNDAY CHECK-IN REVIEW INBOX</div><div id="rq-body"></div><button type="button" class="ctrl-btn" style="width:100%;margin-top:12px;" onclick="document.getElementById('review-queue-modal').classList.remove('open')">CLOSE INBOX</button></div></div>
 
