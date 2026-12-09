@@ -484,13 +484,60 @@ function openClientHubModal() {
   });
 }
 
-function switchClientHubTab(tab) {
-  clientHubTab = tab;
-  ["ci", "logs", "charts", "photos"].forEach(function(k) {
-    var el = document.getElementById("ch-tab-" + k);
-    if (el) el.classList.toggle("active", (k === "ci" && tab === "checkins") || k === tab);
+function switchClientHubTab(subTab) {
+  ["ci", "logs", "charts", "photos", "intake"].forEach(function(k) {
+    var btn = document.getElementById("ch-tab-" + k);
+    if (!btn) return;
+    var map = { ci: "checkins", logs: "logs", charts: "charts", photos: "photos", intake: "intake" };
+    btn.classList.toggle("active", map[k] === subTab);
   });
-  renderClientHubBody();
+
+  var bodyEl = document.getElementById("ch-body");
+  if (!bodyEl) return;
+
+  if (subTab === "intake") {
+    renderHubIntakeTab(bodyEl);
+    return;
+  }
+
+  if (typeof renderClientHubSubTab === "function") {
+    renderClientHubSubTab(subTab, bodyEl);
+  }
+}
+
+function renderHubIntakeTab(bodyEl) {
+  bodyEl.innerHTML = '<div style="text-align:center;padding:18px 0;color:var(--text-muted);font-family:var(--font-mono);font-size:11px;">Loading intake application...</div>';
+  callBlueprintBackend("getIntakeApplication", {
+    authPin: sessionPinToken || activeAthlete.pin,
+    clientName: activeAthlete.name
+  }, function(res) {
+    if (!res || !res.success || !res.application) {
+      bodyEl.innerHTML = '<div style="text-align:center;padding:18px 0;color:var(--text-muted);font-size:12px;">No intake form submission on file for <strong>' + escapeHtml(activeAthlete.name) + '</strong>.</div>';
+      return;
+    }
+    var app = res.application;
+    var p = app.payload || {};
+    var rows = [
+      ["Submitted", app.submittedAt || "—"],
+      ["Phone / WhatsApp", p.phone || "—"],
+      ["Instagram", p.instagram || "—"],
+      ["Lifting Experience", p.liftingExperience || "—"],
+      ["16-Week Focus", p.focus || "—"],
+      ["Training Facility", p.facility || "—"],
+      ["Tracking & Filming Commitment", p.commitment || "—"],
+      ["Financial Readiness", p.investment || "—"],
+      ["Start Timeline", p.startTimeline || "—"],
+      ["Biggest Struggle", p.struggle || "—"]
+    ];
+    bodyEl.innerHTML = rows.map(function(pair) {
+      return (
+        '<div style="padding:9px 12px;background:var(--bg-input);border:1px solid var(--border-cad);border-radius:8px;margin-bottom:6px;">' +
+          '<div class="mono-label" style="font-size:9px;color:var(--bp-bright);margin-bottom:3px;">' + escapeHtml(pair[0]) + '</div>' +
+          '<div style="font-size:12px;color:#fff;white-space:pre-wrap;">' + escapeHtml(pair[1]) + '</div>' +
+        '</div>'
+      );
+    }).join("");
+  });
 }
 
 function deleteClientHubCheckIn(checkinId) {
