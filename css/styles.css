@@ -670,3 +670,65 @@ button:active, .pill:active, .ctrl-btn:active, .btn-primary:active, .btn-seconda
     margin-bottom: 12px;
   }
 }
+.overview-top-grid,
+.flow-steps-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (min-width: 900px) {
+  main,
+  .coach-bar-inner,
+  .header-top,
+  .nav-pills {
+    max-width: 980px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .nav-pills {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow-x: visible;
+  }
+
+  .modal-backdrop .cad-box {
+    max-width: 560px;
+  }
+
+  .overview-top-grid {
+    display: grid;
+    grid-template-columns: 330px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    margin-bottom: 14px;
+  }
+
+  .overview-top-grid > .hero-brand-card {
+    margin-bottom: 0;
+  }
+
+  .overview-side-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .overview-side-stack > .program-meta-grid,
+  .overview-side-stack > .phase-progress-card {
+    margin-bottom: 0;
+  }
+
+  .flow-steps-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .flow-steps-grid > .flow-step-card {
+    margin-bottom: 0;
+    height: 100%;
+  }
+}
