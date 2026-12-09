@@ -651,8 +651,14 @@ function deleteSelectedClient() {
   var targetName = activeAthlete.name;
   if (!confirm('Permanently delete client "' + targetName + '" and their portal data?')) return;
 
+  var adminPin =
+    (typeof sessionPinToken !== "undefined" && sessionPinToken) ||
+    (typeof window.coachPin !== "undefined" && window.coachPin) ||
+    (document.getElementById("pin-field") && document.getElementById("pin-field").value) ||
+    "";
+
   callBlueprintBackend("deleteClient", {
-    authPin: sessionPinToken || activeAthlete.pin,
+    authPin: adminPin,
     clientName: targetName
   }, function(res) {
     if (!res || !res.success) {
