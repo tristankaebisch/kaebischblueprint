@@ -213,19 +213,26 @@ function renderWorkoutSplit() {
   document.getElementById("workout-split-container").innerHTML = daysList.map(function(dayObj, dIdx) {
     if (activeAthlete.selectedTrainDayIdx !== -1 && activeAthlete.selectedTrainDayIdx !== dIdx) return "";
 
-    if (dayObj.isRest) {
-      return (
-        '<div class="card" style="border-left:4px solid var(--bp-primary);">' +
-          '<div class="card-header"><span class="mono-label">' + escapeHtml(dayObj.day) + '</span></div>' +
-          '<div style="font-size:12px;color:var(--text-muted);line-height:1.55;">' +
-            '<strong style="color:#fff;">' + escapeHtml(dayObj.protocolFocus || "Complete CNS Recovery") + ':</strong> ' +
-            escapeHtml(dayObj.dailySteps || "10,000 Steps") + ' · Cardio: ' + escapeHtml(dayObj.cardioSession || "200 kcal") +
-            ' · Water: ' + escapeHtml(dayObj.hydration || "128 - 200 oz") + ' · Sleep: ' + escapeHtml(dayObj.sleepTarget || "8.0+ Hours") +
-            '<div style="margin-top:4px;">' + escapeHtml(dayObj.notes || "Zero resistance training; prioritize glycogen replenishment.") + '</div>' +
-          '</div>' +
-        '</div>'
-      );
-    }
+    var isRestDay =
+  Boolean(dayObj && dayObj.isRest) ||
+  (dayObj && dayObj.type === "rest") ||
+  (dayObj && dayObj.trackLoadReps === false) ||
+  /rest\s*&\s*neural\s*recovery/i.test(String((dayObj && dayObj.day) || ""));
+
+if (isRestDay) {
+  return (
+    '<div class="card" style="border-left:4px solid var(--bp-primary);">' +
+    '<div class="card-header"><span class="mono-label">' + escapeHtml(dayObj.day) + '</span></div>' +
+    '<div style="font-size:12px;color:var(--text-muted);line-height:1.55;">' +
+    '<strong style="color:#fff;">' + escapeHtml(dayObj.protocolFocus || "Complete CNS Recovery") + ':</strong> ' +
+    escapeHtml(dayObj.dailySteps || "8,500 Steps") + ' · Cardio: ' + escapeHtml(dayObj.cardioSession || "200 kcal (if scheduled)") +
+    ' · Water: ' + escapeHtml(dayObj.hydration || "128 - 200 oz") + ' · Sleep: ' + escapeHtml(dayObj.sleepTarget || "8.0+ Hours") +
+    (dayObj.restDayNutritionSplit ? ' · Split: ' + escapeHtml(dayObj.restDayNutritionSplit) : '') +
+    '<div style="margin-top:4px;">' + escapeHtml(dayObj.notes || "Zero resistance training; prioritize glycogen replenishment.") + '</div>' +
+    '</div>' +
+    '</div>'
+  );
+}
 
     var exHtml = (dayObj.exercises || []).map(function(ex, eIdx) {
       var backoffClean = String(ex.backoff || "").trim();
