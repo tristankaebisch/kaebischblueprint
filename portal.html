@@ -66,7 +66,6 @@
         align-items: center;
       }
 
-      /* Prevent iOS input auto-zoom & enlarge touch targets */
       input,
       select,
       textarea {
@@ -76,13 +75,11 @@
         box-sizing: border-box;
       }
 
-      /* Single-column roster cards if ever shown */
       #admin-roster-cards {
         grid-template-columns: 1fr !important;
         gap: 10px !important;
       }
 
-      /* Stack Split, Meals & Supps editor rows cleanly on mobile */
       #cm-meals-list .q-card > div[style*="grid-template-columns"],
       #cs-sections-list .q-card > div[style*="grid-template-columns"] {
         grid-template-columns: 1fr !important;
@@ -121,7 +118,6 @@
         min-height: 38px;
       }
 
-      /* Safe-area clearance for fixed bottom nav, rest timer & toast */
       .bottom-nav-bar {
         padding-bottom: env(safe-area-inset-bottom);
       }
@@ -131,7 +127,6 @@
         bottom: calc(74px + env(safe-area-inset-bottom)) !important;
       }
 
-      /* Keep SYNC / Brand / LOCK cleanly aligned on narrow phones */
       .header-top {
         gap: 6px;
         padding-left: 8px !important;
@@ -275,61 +270,67 @@
 
     <!-- TAB 0: OVERVIEW -->
     <section id="tab-overview" class="tab-view">
-      <div class="hero-brand-card">
-        <div class="hero-brand-top">
-          <svg width="86" height="86" viewBox="0 0 120 120" style="margin-bottom:10px;"><use href="#kb-architectural-logo"></use></svg>
-          <div class="brand-wordmark" style="font-size:22px;letter-spacing:0.12em;"><span class="w-white">KAEBISCH</span><span class="w-blue">BLUEPRINT</span></div>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Welcome to your Athlete Command Portal. Everything syncs live to your coaching database.</div>
+      <div class="overview-top-grid">
+        <div class="hero-brand-card">
+          <div class="hero-brand-top">
+            <svg width="86" height="86" viewBox="0 0 120 120" style="margin-bottom:10px;"><use href="#kb-architectural-logo"></use></svg>
+            <div class="brand-wordmark" style="font-size:22px;letter-spacing:0.12em;"><span class="w-white">KAEBISCH</span><span class="w-blue">BLUEPRINT</span></div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Welcome to your Athlete Command Portal. Everything syncs live to your coaching database.</div>
+          </div>
+          <div class="hero-brand-bar" id="hero-phase-banner">COACHING PROGRAM</div>
         </div>
-        <div class="hero-brand-bar" id="hero-phase-banner">COACHING PROGRAM</div>
-      </div>
 
-      <div class="program-meta-grid">
-        <div class="meta-split-card"><div class="meta-split-label">CLIENT NAME</div><div class="meta-split-val"><strong id="ov-client-name">Athlete</strong><span>Live DB Sync</span></div></div>
-        <div class="meta-split-card"><div class="meta-split-label">DAILY TARGETS</div><div class="meta-split-val"><strong id="ov-macro-summary">—</strong><span id="ov-steps-summary">—</span></div></div>
-        <div class="meta-split-card"><div class="meta-split-label">ACTIVE PHASE</div><div class="meta-split-val"><strong id="ov-phase-name">—</strong><span>Adjusted weekly by coach</span></div></div>
-        <div class="meta-split-card"><div class="meta-split-label">CHECK-IN DAY</div><div class="meta-split-val"><strong>Sundays · 12:00 PM CT</strong><span>Photos + 4–6 training clips</span></div></div>
-      </div>
+        <div class="overview-side-stack">
+          <div class="program-meta-grid">
+            <div class="meta-split-card"><div class="meta-split-label">CLIENT NAME</div><div class="meta-split-val"><strong id="ov-client-name">Athlete</strong><span>Live DB Sync</span></div></div>
+            <div class="meta-split-card"><div class="meta-split-label">DAILY TARGETS</div><div class="meta-split-val"><strong id="ov-macro-summary">—</strong><span id="ov-steps-summary">—</span></div></div>
+            <div class="meta-split-card"><div class="meta-split-label">ACTIVE PHASE</div><div class="meta-split-val"><strong id="ov-phase-name">—</strong><span>Adjusted weekly by coach</span></div></div>
+            <div class="meta-split-card"><div class="meta-split-label">CHECK-IN DAY</div><div class="meta-split-val"><strong>Sundays · 12:00 PM CT</strong><span>Photos + 4–6 training clips</span></div></div>
+          </div>
 
-      <div class="phase-progress-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span class="mono-label" style="color:#fff;">BLOCK PROGRESSION</span>
-          <span id="ov-block-label" style="font-family:var(--font-mono);font-size:11px;color:var(--status-green);font-weight:800;">ACTIVE BLOCK · LOCKED IN</span>
+          <div class="phase-progress-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="mono-label" style="color:#fff;">BLOCK PROGRESSION</span>
+              <span id="ov-block-label" style="font-family:var(--font-mono);font-size:11px;color:var(--status-green);font-weight:800;">ACTIVE BLOCK · LOCKED IN</span>
+            </div>
+            <div class="phase-progress-track"><div class="phase-progress-fill" id="ov-block-fill" style="width:100%;"></div></div>
+          </div>
         </div>
-        <div class="phase-progress-track"><div class="phase-progress-fill" id="ov-block-fill" style="width:100%;"></div></div>
       </div>
 
       <div class="section-banner"><span>WEEKLY EXECUTION FLOW</span><span style="color:var(--bp-bright);font-size:10px;">FOLLOW IN ORDER</span></div>
 
-      <div class="flow-step-card">
-        <div class="flow-step-num">1</div>
-        <div>
-          <strong style="color:#fff;font-size:13px;">Log Morning Weight, Steps & Water Daily</strong>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Weigh in fasted every morning and log it in <span class="flow-jump-pill" onclick="jumpToTab('tracker')">DAILY TRACKER</span> along with your daily steps and hydration.</div>
+      <div class="flow-steps-grid">
+        <div class="flow-step-card">
+          <div class="flow-step-num">1</div>
+          <div>
+            <strong style="color:#fff;font-size:13px;">Log Morning Weight, Steps & Water Daily</strong>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Weigh in fasted every morning and log it in <span class="flow-jump-pill" onclick="jumpToTab('tracker')">DAILY TRACKER</span> along with your daily steps and hydration.</div>
+          </div>
         </div>
-      </div>
 
-      <div class="flow-step-card">
-        <div class="flow-step-num">2</div>
-        <div>
-          <strong style="color:#fff;font-size:13px;">Execute & Log Every Working Set</strong>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Open <span class="flow-jump-pill" onclick="jumpToTab('training')">TRAINING</span>, beat last week's load or reps, and use the built-in rest timer between sets.</div>
+        <div class="flow-step-card">
+          <div class="flow-step-num">2</div>
+          <div>
+            <strong style="color:#fff;font-size:13px;">Execute & Log Every Working Set</strong>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Open <span class="flow-jump-pill" onclick="jumpToTab('training')">TRAINING</span>, beat last week's load or reps, and use the built-in rest timer between sets.</div>
+          </div>
         </div>
-      </div>
 
-      <div class="flow-step-card">
-        <div class="flow-step-num">3</div>
-        <div>
-          <strong style="color:#fff;font-size:13px;">Hit Your Exact Macros & Meal Plan</strong>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Follow your <span class="flow-jump-pill" onclick="jumpToTab('nutrition')">MEAL PLAN</span> (swap foods 1:1 anytime) or scan off-plan items in <span class="flow-jump-pill" onclick="jumpToTab('scanner')">FOOD SCANNER</span>.</div>
+        <div class="flow-step-card">
+          <div class="flow-step-num">3</div>
+          <div>
+            <strong style="color:#fff;font-size:13px;">Hit Your Exact Macros & Meal Plan</strong>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Follow your <span class="flow-jump-pill" onclick="jumpToTab('nutrition')">MEAL PLAN</span> (swap foods 1:1 anytime) or scan off-plan items in <span class="flow-jump-pill" onclick="jumpToTab('scanner')">FOOD SCANNER</span>.</div>
+          </div>
         </div>
-      </div>
 
-      <div class="flow-step-card">
-        <div class="flow-step-num">4</div>
-        <div>
-          <strong style="color:#fff;font-size:13px;">Submit Sunday Check-In by 12:00 PM CT</strong>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Upload your 4 fasted poses and complete your biofeedback form in <span class="flow-jump-pill" onclick="jumpToTab('checkin')">WEEKLY CHECK-IN</span>.</div>
+        <div class="flow-step-card">
+          <div class="flow-step-num">4</div>
+          <div>
+            <strong style="color:#fff;font-size:13px;">Submit Sunday Check-In by 12:00 PM CT</strong>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Upload your 4 fasted poses and complete your biofeedback form in <span class="flow-jump-pill" onclick="jumpToTab('checkin')">WEEKLY CHECK-IN</span>.</div>
+          </div>
         </div>
       </div>
 
@@ -416,7 +417,7 @@
       <div class="card"><div class="card-header"><span class="mono-label">7-DAY WEIGHT, STEPS, CARDIO & WATER</span></div><div id="daily-rows-container"></div></div>
     </section>
 
-    <!-- TAB 4: WEEKLY CHECK-IN (WITH IN-APP PHOTO UPLOADS) -->
+    <!-- TAB 4: WEEKLY CHECK-IN -->
     <section id="tab-checkin" class="tab-view">
       <div class="card" style="border-left: 4px solid var(--bp-bright);">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
@@ -564,7 +565,7 @@
     </section>
   </main>
 
-  <!-- NATIVE iOS-STYLE BOTTOM NAVIGATION BAR (MOBILE ONLY, UNLOCKED ONLY) -->
+  <!-- NATIVE iOS-STYLE BOTTOM NAVIGATION BAR -->
   <nav class="bottom-nav-bar">
     <button type="button" class="bnav-item" data-btab="overview" onclick="jumpToTab('overview')">
       <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -837,6 +838,16 @@
       return res;
     };
   }
+
+  // Safety guard so standalone/PWA launches never stay stuck on a black/hidden view
+  window.addEventListener("DOMContentLoaded", function() {
+    var loginView = document.getElementById("login-view");
+    var portalView = document.getElementById("portal-view");
+    var isPortalVisible = portalView && getComputedStyle(portalView).display !== "none";
+    if (!isPortalVisible && loginView) {
+      loginView.style.display = "flex";
+    }
+  });
 </script>
 </body>
 </html>
