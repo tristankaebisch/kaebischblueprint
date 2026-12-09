@@ -367,6 +367,66 @@ var KB_ALL_SUPPS_CATALOG = [
     ]
   }
 ];
+function addCatalogSuppToEditor() {
+  var sel = document.getElementById("kb-supp-quick-select");
+  if (!sel) return;
+  var parts = sel.value.split("||");
+  var secTitle = parts[0] || "SECTION 1: DAILY HEALTH & MICRONUTRIENTS";
+  var name = parts[1] || "";
+  var timing = parts[2] || "";
+  var purpose = parts[3] || "";
+  if (!name) return;
+
+  var targetSec = null;
+  for (var i = 0; i < coachEditSupps.length; i++) {
+    if ((coachEditSupps[i].title || "").trim().toLowerCase() === secTitle.trim().toLowerCase()) {
+      targetSec = coachEditSupps[i];
+      break;
+    }
+  }
+  if (!targetSec) {
+    targetSec = { title: secTitle, items: [] };
+    coachEditSupps.push(targetSec);
+  }
+  if (!Array.isArray(targetSec.items)) targetSec.items = [];
+  targetSec.items.push({ name: name, timing: timing, purpose: purpose });
+  renderCoachSuppsEditor();
+}
+
+function renderSuppQuickAddBar() {
+  var box = document.getElementById("cs-sections-list");
+  if (!box || !box.parentElement) return;
+  var barId = "kb-supp-quick-bar";
+  var existingBar = document.getElementById(barId);
+  if (existingBar) existingBar.remove();
+
+  var catalog = (typeof KB_ALL_SUPPS_CATALOG !== "undefined" && Array.isArray(KB_ALL_SUPPS_CATALOG))
+    ? KB_ALL_SUPPS_CATALOG
+    : [];
+
+  var optionsHtml = ['<option value="">+ Quick-add from 27-Supplement Protocol...</option>'];
+  catalog.forEach(function(sec) {
+    (sec.items || []).forEach(function(it) {
+      var val = [sec.title || "", it.name || "", it.timing || "", it.purpose || ""].join("||");
+      optionsHtml.push(
+        '<option value="' + escapeHtml(val) + '">' +
+          escapeHtml(it.name) + ' (' + escapeHtml(it.timing) + ')' +
+        '</option>'
+      );
+    });
+  });
+
+  var bar = document.createElement("div");
+  bar.id = barId;
+  bar.style.cssText = "display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap;";
+  bar.innerHTML =
+    '<select id="kb-supp-quick-select" style="flex:1;min-width:200px;padding:7px 8px;font-size:12px;">' +
+      optionsHtml.join("") +
+    '</select>' +
+    '<button type="button" class="ctrl-btn" onclick="addCatalogSuppToEditor()" style="padding:7px 12px;font-size:11px;color:var(--status-green);border-color:var(--status-green);">+ ADD</button>';
+
+  box.parentElement.insertBefore(bar, box);
+}
 
 function openCoachSuppsEditor() {
   var masterCatalog = (typeof KB_ALL_SUPPS_CATALOG !== "undefined" && Array.isArray(KB_ALL_SUPPS_CATALOG))
