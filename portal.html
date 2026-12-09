@@ -142,12 +142,14 @@
         </div>
         <div class="hero-brand-bar" id="hero-phase-banner">COACHING PROGRAM</div>
       </div>
+
       <div class="program-meta-grid">
         <div class="meta-split-card"><div class="meta-split-label">CLIENT NAME</div><div class="meta-split-val"><strong id="ov-client-name">Athlete</strong><span>Live DB Sync</span></div></div>
         <div class="meta-split-card"><div class="meta-split-label">DAILY TARGETS</div><div class="meta-split-val"><strong id="ov-macro-summary">—</strong><span id="ov-steps-summary">—</span></div></div>
         <div class="meta-split-card"><div class="meta-split-label">ACTIVE PHASE</div><div class="meta-split-val"><strong id="ov-phase-name">—</strong><span>Adjusted weekly by coach</span></div></div>
         <div class="meta-split-card"><div class="meta-split-label">CHECK-IN DAY</div><div class="meta-split-val"><strong>Sundays · 12:00 PM CT</strong><span>Photos + 4–6 training clips</span></div></div>
       </div>
+
       <div class="phase-progress-card">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span class="mono-label" style="color:#fff;">BLOCK PROGRESSION</span>
@@ -189,6 +191,7 @@
           <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Upload your 4 fasted poses and complete your biofeedback form in <span class="flow-jump-pill" onclick="jumpToTab('checkin')">WEEKLY CHECK-IN</span>.</div>
         </div>
       </div>
+
       <a href="https://wa.me/16085015750" target="_blank" class="btn-whatsapp">💬 MESSAGE COACH TRISTAN ON WHATSAPP →</a>
     </section>
 
@@ -317,7 +320,6 @@
         <div class="q-card"><label class="q-title">1 Big Win This Week:</label><textarea id="ci-win-ans" rows="2"></textarea></div>
         <div class="q-card"><label class="q-title">Additional Coach Notes:</label><textarea id="ci-notes-ans" rows="2"></textarea></div>
 
-        <!-- IN-APP 4-ANGLE PHOTO UPLOADS -->
         <div class="q-card" style="border-left:3px solid var(--status-green);">
           <label class="q-title" style="color:var(--status-green);">📸 Upload Fasted Check-In Photos (Direct to Coach Hub):</label>
           <div class="photo-upload-grid">
@@ -385,10 +387,8 @@
       <div class="section-banner"><span>SUPPLEMENT PROTOCOL</span><span id="supp-compliance-pill" style="color:var(--status-green);font-family:var(--font-mono);font-size:11px;font-weight:800;">0 / 0</span></div>
       <div id="supplements-container"></div>
     </section>
-  </main>
-</div>
 
-  <!-- TAB 7: PROGRESS & ANALYTICS -->
+    <!-- TAB 7: PROGRESS & ANALYTICS -->
     <section id="tab-progress" class="tab-view">
       <div class="section-banner"><span>ATHLETE PROGRESS & ANALYTICS</span><span style="color:var(--status-green);font-size:10px;">LIVE DB</span></div>
 
@@ -421,6 +421,8 @@
         <div id="an-muscle-volume-box"></div>
       </div>
     </section>
+  </main>
+</div>
 
 <!-- FLOATING REST TIMER -->
 <div id="rest-timer-bar">
@@ -444,7 +446,43 @@
 
 <div class="modal-backdrop" id="whatsapp-modal"><div class="cad-box" style="text-align:center;"><div style="font-size:32px;margin-bottom:8px;">✅</div><div class="mono-label">CHECK-IN SAVED</div><a id="wa-handoff-link" href="https://wa.me/16085015750" target="_blank" class="btn-whatsapp">SEND VIDEOS ON WHATSAPP →</a><button type="button" class="ctrl-btn" style="margin-top:12px;width:100%;" onclick="closeModal()">RETURN</button></div></div>
 
-<div class="modal-backdrop" id="coach-client-modal"><div class="cad-box" style="max-height:90vh;overflow-y:auto;"><div class="mono-label" id="cc-modal-title" style="color:var(--status-yellow);margin-bottom:10px;">👑 ATHLETE</div><input type="hidden" id="cc-mode"><input type="hidden" id="cc-orig-name"><div style="display:grid;grid-template-columns:1.6fr 1fr;gap:8px;margin-bottom:8px;"><input type="text" id="cc-name" placeholder="Full Name"><input type="text" id="cc-pin" maxlength="4" placeholder="PIN"></div><div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-bottom:8px;"><input type="text" id="cc-phase" placeholder="Phase"><input type="number" id="cc-steps" placeholder="Steps"></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;"><input type="number" id="cc-p" placeholder="P"><input type="number" id="cc-c" placeholder="C"><input type="number" id="cc-f" placeholder="F"></div><input type="text" id="cc-water" placeholder="Water Target" style="margin-bottom:8px;"><textarea id="cc-directive" rows="3" placeholder="Coach Directive..." style="margin-bottom:8px;"></textarea><div id="cc-error" style="color:var(--status-red);font-size:11px;margin-bottom:8px;"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button type="button" class="ctrl-btn" onclick="document.getElementById('coach-client-modal').classList.remove('open')">CANCEL</button><button type="button" class="btn-primary" id="cc-save-btn" onclick="saveCoachClientModal()">SAVE</button></div></div></div>
+<div class="modal-backdrop" id="coach-client-modal">
+  <div class="cad-box" style="max-height:90vh;overflow-y:auto;">
+    <div class="mono-label" id="cc-modal-title" style="color:var(--status-yellow);margin-bottom:10px;">👑 ATHLETE</div>
+    <input type="hidden" id="cc-mode">
+    <input type="hidden" id="cc-orig-name">
+    <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:8px;margin-bottom:8px;">
+      <input type="text" id="cc-name" placeholder="Full Name">
+      <input type="text" id="cc-pin" maxlength="4" placeholder="PIN">
+    </div>
+    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-bottom:8px;">
+      <input type="text" id="cc-phase" placeholder="Phase">
+      <input type="number" id="cc-steps" placeholder="Steps">
+    </div>
+    <div style="background:var(--bg-input);border:1px dashed var(--bp-bright);border-radius:8px;padding:8px;margin-bottom:8px;">
+      <div class="mono-label" style="font-size:10px;margin-bottom:6px;">⚡ AUTO MACRO / TDEE CALCULATOR</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:5px;align-items:center;">
+        <input type="number" id="calc-wt" placeholder="Wt (lb)" style="padding:6px;font-size:12px;">
+        <select id="calc-act" style="padding:6px;font-size:11px;"><option value="14">Desk (14×)</option><option value="15" selected>Active (15×)</option><option value="16.5">High (16.5×)</option></select>
+        <select id="calc-goal" style="padding:6px;font-size:11px;"><option value="cut">Cut (-450)</option><option value="maint">Maint</option><option value="bulk">Bulk (+300)</option></select>
+        <button type="button" class="ctrl-btn active" style="padding:6px 8px;font-size:10px;" onclick="calcCoachMacros()">CALC</button>
+      </div>
+      <div id="calc-result-msg" style="font-family:var(--font-mono);font-size:10px;color:var(--status-green);margin-top:5px;"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
+      <input type="number" id="cc-p" placeholder="P">
+      <input type="number" id="cc-c" placeholder="C">
+      <input type="number" id="cc-f" placeholder="F">
+    </div>
+    <input type="text" id="cc-water" placeholder="Water Target" style="margin-bottom:8px;">
+    <textarea id="cc-directive" rows="3" placeholder="Coach Directive..." style="margin-bottom:8px;"></textarea>
+    <div id="cc-error" style="color:var(--status-red);font-size:11px;margin-bottom:8px;"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button type="button" class="ctrl-btn" onclick="document.getElementById('coach-client-modal').classList.remove('open')">CANCEL</button>
+      <button type="button" class="btn-primary" id="cc-save-btn" onclick="saveCoachClientModal()">SAVE</button>
+    </div>
+  </div>
+</div>
 
 <div class="modal-backdrop" id="coach-training-modal"><div class="cad-box" style="max-width:660px;max-height:90vh;overflow-y:auto;"><div style="display:flex;justify-content:space-between;margin-bottom:10px;"><span class="mono-label" id="ct-title" style="color:#38BDF8;">🏋️ EDIT SPLIT</span><button type="button" class="ctrl-btn" style="color:var(--status-green);" onclick="addCoachTrainDay()">+ ADD DAY</button></div><div id="ct-days-list"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;"><button type="button" class="ctrl-btn" onclick="document.getElementById('coach-training-modal').classList.remove('open')">CANCEL</button><button type="button" class="btn-primary" id="ct-save-btn" onclick="saveCoachTrainingEditor()">SAVE SPLIT</button></div></div></div>
 
@@ -458,10 +496,35 @@
 
 <div class="modal-backdrop" id="templates-modal"><div class="cad-box" style="max-width:680px;max-height:90vh;overflow-y:auto;"><div class="mono-label" style="color:#FBBF24;margin-bottom:10px;">📚 COACH TEMPLATE LIBRARY</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"><button type="button" class="ctrl-btn" style="color:#38BDF8;" onclick="saveCurrentAsTemplate('training')">+ SAVE CURRENT SPLIT</button><button type="button" class="ctrl-btn" style="color:#A78BFA;" onclick="saveCurrentAsTemplate('meals')">+ SAVE CURRENT MEALS</button><button type="button" class="ctrl-btn" style="color:#34D399;" onclick="saveCurrentAsTemplate('supplements')">+ SAVE CURRENT SUPPS</button></div><div id="tpl-list"></div><button type="button" class="ctrl-btn" style="width:100%;margin-top:12px;" onclick="document.getElementById('templates-modal').classList.remove('open')">CLOSE LIBRARY</button></div></div>
 
+<!-- NATIVE iOS-STYLE BOTTOM NAVIGATION BAR -->
+<nav class="bottom-nav-bar">
+  <button type="button" class="bnav-item" data-btab="overview" onclick="jumpToTab('overview')">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span>HOME</span>
+  </button>
+  <button type="button" class="bnav-item active" data-btab="training" onclick="jumpToTab('training')">
+    <svg viewBox="0 0 24 24"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M4 10v4"/><path d="M20 10v4"/><path d="M7 7v10"/><path d="M17 7v10"/></svg>
+    <span>TRAIN</span>
+  </button>
+  <button type="button" class="bnav-item" data-btab="nutrition" onclick="jumpToTab('nutrition')">
+    <svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+    <span>MEALS</span>
+  </button>
+  <button type="button" class="bnav-item" data-btab="progress" onclick="jumpToTab('progress')">
+    <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    <span>PROGRESS</span>
+  </button>
+  <button type="button" class="bnav-item" data-btab="checkin" onclick="jumpToTab('checkin')">
+    <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <span>CHECK-IN</span>
+  </button>
+</nav>
+
 <script src="js/supabase.js"></script>
 <script src="js/training.js"></script>
 <script src="js/nutrition.js"></script>
 <script src="js/checkin.js"></script>
 <script src="js/coach.js"></script>
+<script src="js/analytics.js"></script>
 </body>
 </html>
