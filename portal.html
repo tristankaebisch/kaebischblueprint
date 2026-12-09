@@ -422,6 +422,30 @@
       </div>
     </section>
   </main>
+
+  <!-- NATIVE iOS-STYLE BOTTOM NAVIGATION BAR (MOBILE ONLY, UNLOCKED ONLY) -->
+  <nav class="bottom-nav-bar">
+    <button type="button" class="bnav-item" data-btab="overview" onclick="jumpToTab('overview')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>HOME</span>
+    </button>
+    <button type="button" class="bnav-item active" data-btab="training" onclick="jumpToTab('training')">
+      <svg viewBox="0 0 24 24"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M4 10v4"/><path d="M20 10v4"/><path d="M7 7v10"/><path d="M17 7v10"/></svg>
+      <span>TRAIN</span>
+    </button>
+    <button type="button" class="bnav-item" data-btab="nutrition" onclick="jumpToTab('nutrition')">
+      <svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+      <span>MEALS</span>
+    </button>
+    <button type="button" class="bnav-item" data-btab="progress" onclick="jumpToTab('progress')">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>PROGRESS</span>
+    </button>
+    <button type="button" class="bnav-item" data-btab="checkin" onclick="jumpToTab('checkin')">
+      <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <span>CHECK-IN</span>
+    </button>
+  </nav>
 </div>
 
 <!-- FLOATING REST TIMER -->
@@ -495,30 +519,6 @@
 <div class="modal-backdrop" id="review-queue-modal"><div class="cad-box" style="max-width:680px;max-height:90vh;overflow-y:auto;"><div class="mono-label" style="color:#F472B6;margin-bottom:10px;">📥 SUNDAY CHECK-IN REVIEW INBOX</div><div id="rq-body"></div><button type="button" class="ctrl-btn" style="width:100%;margin-top:12px;" onclick="document.getElementById('review-queue-modal').classList.remove('open')">CLOSE INBOX</button></div></div>
 
 <div class="modal-backdrop" id="templates-modal"><div class="cad-box" style="max-width:680px;max-height:90vh;overflow-y:auto;"><div class="mono-label" style="color:#FBBF24;margin-bottom:10px;">📚 COACH TEMPLATE LIBRARY</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"><button type="button" class="ctrl-btn" style="color:#38BDF8;" onclick="saveCurrentAsTemplate('training')">+ SAVE CURRENT SPLIT</button><button type="button" class="ctrl-btn" style="color:#A78BFA;" onclick="saveCurrentAsTemplate('meals')">+ SAVE CURRENT MEALS</button><button type="button" class="ctrl-btn" style="color:#34D399;" onclick="saveCurrentAsTemplate('supplements')">+ SAVE CURRENT SUPPS</button></div><div id="tpl-list"></div><button type="button" class="ctrl-btn" style="width:100%;margin-top:12px;" onclick="document.getElementById('templates-modal').classList.remove('open')">CLOSE LIBRARY</button></div></div>
-
-<!-- NATIVE iOS-STYLE BOTTOM NAVIGATION BAR -->
-<nav class="bottom-nav-bar">
-  <button type="button" class="bnav-item" data-btab="overview" onclick="jumpToTab('overview')">
-    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-    <span>HOME</span>
-  </button>
-  <button type="button" class="bnav-item active" data-btab="training" onclick="jumpToTab('training')">
-    <svg viewBox="0 0 24 24"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M4 10v4"/><path d="M20 10v4"/><path d="M7 7v10"/><path d="M17 7v10"/></svg>
-    <span>TRAIN</span>
-  </button>
-  <button type="button" class="bnav-item" data-btab="nutrition" onclick="jumpToTab('nutrition')">
-    <svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
-    <span>MEALS</span>
-  </button>
-  <button type="button" class="bnav-item" data-btab="progress" onclick="jumpToTab('progress')">
-    <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-    <span>PROGRESS</span>
-  </button>
-  <button type="button" class="bnav-item" data-btab="checkin" onclick="jumpToTab('checkin')">
-    <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-    <span>CHECK-IN</span>
-  </button>
-</nav>
 
 <script src="js/supabase.js"></script>
 <script src="js/training.js"></script>
