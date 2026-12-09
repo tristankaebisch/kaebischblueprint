@@ -60,6 +60,13 @@
         font-size: 11px !important;
       }
 
+      /* Separate destructive RESET / DEL buttons from primary coach actions */
+      #coach-admin-bar .ctrl-btn[onclick*="resetClientWeeklyTracker"] {
+        margin-left: 14px !important;
+        padding-left: 10px !important;
+        position: relative;
+      }
+
       #coach-admin-bar > div > div:last-child,
       #admin-client-select {
         max-width: 100% !important;
@@ -80,9 +87,14 @@
         gap: 6px;
       }
 
+      /* 40px+ thumb-friendly tap targets on nav pills */
       #nav-pills .pill {
         white-space: nowrap;
         flex-shrink: 0;
+        min-height: 40px;
+        padding: 8px 14px !important;
+        display: inline-flex;
+        align-items: center;
       }
 
       /* Prevent iOS input auto-zoom & enlarge touch targets */
@@ -120,6 +132,33 @@
       #kb-supp-quick-bar button {
         flex: 1;
         min-height: 38px;
+      }
+
+      /* Safe-area clearance for fixed bottom nav, rest timer & toast */
+      .bottom-nav-bar {
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+
+      #rest-timer-bar,
+      #save-toast {
+        bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+      }
+
+      /* Keep SYNC / Brand / LOCK cleanly aligned on narrow phones */
+      .header-top {
+        gap: 6px;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+      }
+
+      .header-top .brand-wordmark {
+        font-size: 14px !important;
+      }
+
+      .header-top .ctrl-btn {
+        min-height: 36px;
+        padding: 6px 8px !important;
+        white-space: nowrap;
       }
     }
   </style>
@@ -663,5 +702,12 @@
 <script src="js/checkin.js"></script>
 <script src="js/coach.js"></script>
 <script src="js/analytics.js"></script>
+<script>
+  document.addEventListener("click", function(e) {
+    if (e.target && e.target.classList && e.target.classList.contains("modal-backdrop")) {
+      e.target.classList.remove("open");
+    }
+  });
+</script>
 </body>
 </html>
